@@ -74,7 +74,7 @@ async function fetchMovesPage(params) {
 }
 
 const {
-  rows: movements,
+  rows: moves,
   isLoading,
   error,
   search,
@@ -124,7 +124,7 @@ function handleViewUnit(unitId) {
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4 px-6">
     <MovesList
-      :rows="movements"
+      :rows="moves"
       :is-loading="isLoading"
       :error="error"
       :search="search"

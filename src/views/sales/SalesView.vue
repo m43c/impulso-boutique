@@ -183,6 +183,10 @@ const {
   errorMessage: 'No se pudieron cargar las ventas',
 })
 
+function handleDateRangeChange(value) {
+  return setDateRange(can('sales:view-history') ? value : { preset: '24h', from: null, to: null })
+}
+
 function handleOpenSale(sale) {
   selectedSale.value = sale
   isDetailOpen.value = true
@@ -440,7 +444,7 @@ onBeforeUnmount(() => {
           @sorting-change="setSorting"
           @column-filters-change="setColumnFilters"
           @pagination-change="setPagination"
-          @date-range-change="setDateRange"
+          @date-range-change="handleDateRangeChange"
           @open-sale="handleOpenSale"
           @new-sale="handleNewSale"
         />

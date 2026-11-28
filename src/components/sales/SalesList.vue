@@ -75,6 +75,21 @@ const emit = defineEmits([
 const isDesktop = useMediaQuery('(min-width: 768px)')
 const { can } = usePermissions()
 
+const ALL_SALE_PRESETS = [
+  { value: '24h', label: 'Últimas 24 horas' },
+  { value: '7d', label: 'Últimos 7 días' },
+  { value: '30d', label: 'Últimos 30 días' },
+  { value: 'today', label: 'Hoy' },
+  { value: 'yesterday', label: 'Ayer' },
+]
+const RECENT_SALE_PRESETS = [ALL_SALE_PRESETS[0]]
+
+const canViewHistory = computed(() => can('sales:view-history'))
+const datePresets = computed(() => (canViewHistory.value ? ALL_SALE_PRESETS : RECENT_SALE_PRESETS))
+const effectiveDateRange = computed(() =>
+  canViewHistory.value ? props.dateRange : { preset: '24h', from: null, to: null },
+)
+
 const inputRef = ref(null)
 
 const tableState = computed(() => ({
@@ -158,7 +173,7 @@ const hasActiveFilters = computed(
     }, 0) > 0,
 )
 const hasQuery = computed(() => hasSearch.value || hasActiveFilters.value)
-const isDefaultDateRange = computed(() => (props.dateRange?.preset ?? '24h') === '24h')
+const isDefaultDateRange = computed(() => (effectiveDateRange.value?.preset ?? '24h') === '24h')
 const emptyTitle = computed(() => {
   if (hasQuery.value) {
     return 'No se encontraron ventas'
@@ -177,6 +192,10 @@ const emptyDescription = computed(() => {
     ? 'Las ventas registradas aparecerán aquí.'
     : 'Prueba con otro rango de fechas.'
 })
+
+function handleDateRangeChange(value) {
+  emit('date-range-change', canViewHistory.value ? value : { preset: '24h', from: null, to: null })
+}
 
 function clearAll() {
   table.resetColumnFilters()
@@ -254,8 +273,10 @@ function handleClearSearch() {
           </div>
           <!-- Date range -->
           <DateRangeFilter
-            :model-value="dateRange"
-            @update:model-value="emit('date-range-change', $event)"
+            :model-value="effectiveDateRange"
+            :presets="datePresets"
+            :allow-custom="canViewHistory"
+            @update:model-value="handleDateRangeChange"
           />
           <!-- Refresh -->
           <Tooltip>

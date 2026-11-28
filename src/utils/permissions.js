@@ -28,6 +28,7 @@ export const PERMISSIONS = {
   'sales:view-recent': ['admin', 'cashier'],
   'sales:create': ['admin', 'cashier'],
   'sales:view-unit': ['admin', 'cashier'],
+  'sales:view-history': ['admin'],
   // returns
   'returns:create': ['admin', 'cashier'],
   'returns:review': ['admin'],

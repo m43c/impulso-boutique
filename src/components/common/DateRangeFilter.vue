@@ -25,6 +25,10 @@ const props = defineProps({
       { value: 'yesterday', label: 'Ayer' },
     ],
   },
+  allowCustom: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -113,6 +117,10 @@ const isCustomValid = computed(() => {
 })
 
 function openCustom() {
+  if (!props.allowCustom) {
+    return
+  }
+
   isCustomMode.value = true
   customFrom.value = props.modelValue?.from ? laPazDateKey(props.modelValue.from) : ''
   customTo.value = props.modelValue?.to
@@ -144,6 +152,11 @@ function applyCustom() {
 
 watch(isOpen, (open) => {
   if (!open) {
+    isCustomMode.value = false
+    return
+  }
+
+  if (!props.allowCustom) {
     isCustomMode.value = false
     return
   }
@@ -183,6 +196,7 @@ watch(isOpen, (open) => {
           <Check v-if="modelValue.preset === preset.value" class="h-3.5 w-3.5" />
         </button>
         <button
+          v-if="allowCustom"
           type="button"
           class="hover:bg-accent flex h-8 w-full items-center justify-between rounded-sm px-2 text-xs transition-colors"
           :class="{ 'text-primary font-medium': modelValue.preset === 'custom' }"
@@ -192,7 +206,7 @@ watch(isOpen, (open) => {
           <Check v-if="modelValue.preset === 'custom'" class="h-3.5 w-3.5" />
         </button>
       </div>
-      <template v-if="isCustomMode">
+      <template v-if="allowCustom && isCustomMode">
         <Separator class="my-2" />
         <div class="grid gap-2 px-1 pb-1">
           <div class="grid gap-1">
