@@ -40,6 +40,7 @@ import TableSortDropdown from '@/components/common/TableSortDropdown.vue'
 import TableFacetedFilters from '@/components/common/TableFacetedFilters.vue'
 import DateRangeFilter from '@/components/common/DateRangeFilter.vue'
 import MovesCardSkeleton from '@/components/moves/MovesCardSkeleton.vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -65,6 +66,7 @@ const emit = defineEmits([
   'retry',
   'view-product',
   'view-unit',
+  'view-sale',
   'sorting-change',
   'column-filters-change',
   'pagination-change',
@@ -72,6 +74,8 @@ const emit = defineEmits([
 ])
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
+const { can } = usePermissions()
+const canViewSale = computed(() => can('sales:view-history'))
 
 const inputRef = ref(null)
 
@@ -146,8 +150,10 @@ const table = useTable({
   onColumnFiltersChange: (updater) => emit('column-filters-change', updater),
   onPaginationChange: (updater) => emit('pagination-change', updater),
   meta: {
+    canViewSale: () => can('sales:view-history'),
     onViewProduct: (productId) => emit('view-product', productId),
     onViewUnit: (unitId) => emit('view-unit', unitId),
+    onViewSale: (saleId) => emit('view-sale', saleId),
   },
 })
 
@@ -227,6 +233,18 @@ function referenceText(row) {
   }
 
   return 'Sin ref/nota'
+}
+
+function canOpenSale(row) {
+  return canViewSale.value && !!row.source_sale_id
+}
+
+function openSale(row) {
+  if (!canOpenSale(row)) {
+    return
+  }
+
+  emit('view-sale', row.source_sale_id)
 }
 </script>
 
@@ -525,11 +543,14 @@ function referenceText(row) {
                     <TooltipTrigger as-child>
                       <button
                         class="min-w-0 flex-1 truncate text-left"
-                        :class="
+                        :class="[
                           referenceText(row.original) === 'Sin ref/nota'
                             ? 'text-muted-foreground italic'
-                            : ''
-                        "
+                            : '',
+                          canOpenSale(row.original) ? 'cursor-pointer hover:underline' : '',
+                        ]"
+                        :title="canOpenSale(row.original) ? 'Ver venta' : undefined"
+                        @click="openSale(row.original)"
                       >
                         {{ referenceText(row.original) }}
                       </button>

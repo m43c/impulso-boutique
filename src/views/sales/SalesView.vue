@@ -27,6 +27,14 @@ const { can } = usePermissions()
 const selectedSale = ref(null)
 const isDetailOpen = ref(false)
 
+const saleIdFromQuery = computed(() => {
+  const value = Array.isArray(route.query.sale) ? route.query.sale[0] : route.query.sale
+
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+})
+
+let detailRequestId = 0
+
 const returnedUnits = ref([])
 const returnedUnitsError = ref(null)
 const hasLoadedReturnedUnits = ref(false)
@@ -94,6 +102,58 @@ function replaceTabQuery(tab) {
   }
 
   router.replace({ name: 'sales', query })
+}
+
+function clearSaleQuery() {
+  if (!route.query.sale) {
+    return
+  }
+
+  const query = { ...route.query }
+  delete query.sale
+  router.replace({ name: 'sales', query })
+}
+
+async function openSaleFromQuery() {
+  const saleId = saleIdFromQuery.value
+
+  if (!saleId) {
+    return
+  }
+
+  if (!can('sales:view-history')) {
+    clearSaleQuery()
+    return
+  }
+
+  if (activeTab.value !== 'sales') {
+    activeTab.value = 'sales'
+  }
+
+  const requestId = ++detailRequestId
+  const { data, error } = await supabase.rpc('get_sale_detail', { p_sale_id: saleId })
+
+  if (requestId !== detailRequestId) {
+    return
+  }
+
+  if (error) {
+    toast.error('No se pudo abrir la venta')
+    clearSaleQuery()
+    return
+  }
+
+  const sale = Array.isArray(data) ? data[0] : data
+
+  if (!sale) {
+    toast.error('Venta no encontrada')
+    clearSaleQuery()
+    return
+  }
+
+  selectedSale.value = sale
+  isDetailOpen.value = true
+  clearSaleQuery()
 }
 
 function buildSalesParams(state) {
@@ -363,6 +423,13 @@ watch(
 )
 
 watch(
+  () => route.query.sale,
+  () => {
+    openSaleFromQuery()
+  },
+)
+
+watch(
   activeTab,
   (tab) => {
     replaceTabQuery(tab)
@@ -382,6 +449,7 @@ watch(
 
 onMounted(() => {
   loadSales()
+  openSaleFromQuery()
   window.addEventListener('scroll', handleScroll, { passive: true })
 
   if (can('returns:review')) {
@@ -391,6 +459,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   returnedRequestId++
+  detailRequestId++
   returnedRefreshPending = false
   unregisterReturnedListener?.()
   unregisterReturnedListener = null

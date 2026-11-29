@@ -134,8 +134,10 @@ export const columns = [
     cell: (info) => {
       const row = info.row.original
       const text = info.getValue()
+      const meta = info.table.options.meta
+      const canOpenSale = !!meta?.canViewSale?.() && !!row.source_sale_id
 
-      const hasRefNote = !!(row.sale_id || row.return_id || row.note)
+      const hasRefNote = !!(row.sale_id || row.return_id || row.source_sale_id || row.note)
 
       if (!hasRefNote) {
         return h('span', { class: 'italic text-muted-foreground' }, text)
@@ -146,7 +148,16 @@ export const columns = [
           h(
             'button',
             {
-              class: 'inline-block max-w-full truncate text-left min-w-0 cursor-help',
+              class: [
+                'inline-block max-w-full truncate text-left min-w-0',
+                canOpenSale ? 'cursor-pointer hover:underline' : 'cursor-help',
+              ],
+              title: canOpenSale ? 'Ver venta' : undefined,
+              onClick: () => {
+                if (canOpenSale) {
+                  meta?.onViewSale?.(row.source_sale_id)
+                }
+              },
             },
             text,
           ),

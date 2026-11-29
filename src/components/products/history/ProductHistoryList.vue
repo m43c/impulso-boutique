@@ -33,15 +33,18 @@ import { features } from '@/components/common/tableFeatures'
 import TableSortDropdown from '@/components/common/TableSortDropdown.vue'
 import TableFacetedFilters from '@/components/common/TableFacetedFilters.vue'
 import ProductHistoryCardSkeleton from '@/components/products/history/ProductHistoryCardSkeleton.vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 const props = defineProps({
   history: { type: Array, default: () => [] },
   isLoading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['refresh'])
+const emit = defineEmits(['refresh', 'view-sale'])
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
+const { can } = usePermissions()
+const canViewSale = computed(() => can('sales:view-history'))
 
 const TYPE_STYLES = {
   entry: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
@@ -75,6 +78,10 @@ const table = useTable({
   initialState: {
     sorting: [{ id: 'created_at', desc: true }],
     pagination: { pageIndex: 0, pageSize: isDesktop.value ? 10 : 5 },
+  },
+  meta: {
+    canViewSale: () => can('sales:view-history'),
+    onViewSale: (saleId) => emit('view-sale', saleId),
   },
 })
 
@@ -118,6 +125,18 @@ function getReferenceText(row) {
   }
 
   return 'Sin referencia / nota'
+}
+
+function canOpenSale(row) {
+  return canViewSale.value && !!row.source_sale_id
+}
+
+function openSale(row) {
+  if (!canOpenSale(row)) {
+    return
+  }
+
+  emit('view-sale', row.source_sale_id)
 }
 
 function sortName(fullName) {
@@ -293,10 +312,20 @@ function sortName(fullName) {
                 <div class="flex min-w-0 items-baseline gap-2">
                   <span class="text-muted-foreground shrink-0">Ref/Nota:</span>
                   <Tooltip
-                    v-if="row.original.sale_id || row.original.return_id || row.original.note"
+                    v-if="
+                      row.original.sale_id ||
+                      row.original.return_id ||
+                      row.original.source_sale_id ||
+                      row.original.note
+                    "
                   >
                     <TooltipTrigger as-child>
-                      <button class="min-w-0 truncate">
+                      <button
+                        class="min-w-0 truncate text-left"
+                        :class="canOpenSale(row.original) ? 'cursor-pointer hover:underline' : ''"
+                        :title="canOpenSale(row.original) ? 'Ver venta' : undefined"
+                        @click="openSale(row.original)"
+                      >
                         {{ getReferenceText(row.original) }}
                       </button>
                     </TooltipTrigger>

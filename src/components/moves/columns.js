@@ -274,8 +274,11 @@ export const columns = [
     enableSorting: false,
     meta: { skeletonClass: 'h-4 w-36', cellClass: 'max-w-[150px] text-xs' },
     cell: (info) => {
+      const row = info.row.original
       const text = info.getValue()
       const isEmpty = text === 'Sin ref/nota'
+      const meta = info.table.options.meta
+      const canOpenSale = !!meta?.canViewSale?.() && !!row.source_sale_id
 
       return h(Tooltip, () => [
         h(TooltipTrigger, { asChild: true }, () =>
@@ -283,9 +286,16 @@ export const columns = [
             'button',
             {
               class: [
-                'truncate max-w-[150px] inline-block text-left cursor-help',
+                'truncate max-w-[150px] inline-block text-left',
                 isEmpty ? 'text-muted-foreground italic' : '',
+                canOpenSale ? 'cursor-pointer hover:underline' : 'cursor-help',
               ],
+              title: canOpenSale ? 'Ver venta' : undefined,
+              onClick: () => {
+                if (canOpenSale) {
+                  meta?.onViewSale?.(row.source_sale_id)
+                }
+              },
             },
             text,
           ),

@@ -119,6 +119,14 @@ function handleViewUnit(unitId) {
 
   router.push({ name: 'unit-details', params: { id: unitId } })
 }
+
+function handleViewSale(saleId) {
+  if (!saleId) {
+    return
+  }
+
+  router.push({ name: 'sales', query: { sale: saleId } })
+}
 </script>
 
 <template>
@@ -145,6 +153,7 @@ function handleViewUnit(unitId) {
       @date-range-change="setDateRange"
       @view-product="handleViewProduct"
       @view-unit="handleViewUnit"
+      @view-sale="handleViewSale"
     />
   </div>
 </template>
