@@ -29,6 +29,12 @@ export const PERMISSIONS = {
   'sales:create': ['admin', 'cashier'],
   'sales:view-unit': ['admin', 'cashier'],
   'sales:view-history': ['admin'],
+  // cash
+  'cash:view': ['admin', 'cashier'],
+  'cash:deposit': ['admin', 'cashier'],
+  'cash:withdraw': ['admin'],
+  'cash:close': ['admin', 'cashier'],
+  'cash:view-history': ['admin'],
   // returns
   'returns:create': ['admin', 'cashier'],
   'returns:review': ['admin'],

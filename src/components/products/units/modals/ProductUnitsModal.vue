@@ -40,7 +40,7 @@ function handleSubmit(payload) {
 </script>
 
 <template>
-  <!-- Desktop -->
+  <!-- Desktop view -->
   <Dialog v-if="isDesktop" v-model:open="openModel">
     <DialogContent class="gap-0 overflow-hidden p-0 sm:max-w-sm">
       <DialogHeader class="border-border/60 px-6 pt-6 gap-0.5">
@@ -52,7 +52,7 @@ function handleSubmit(payload) {
       <ProductUnitsForm :product="product" @submit="handleSubmit" @cancel="openModel = false" />
     </DialogContent>
   </Dialog>
-  <!-- Mobile -->
+  <!-- Mobile view -->
   <Drawer v-else v-model:open="openModel">
     <DrawerContent class="max-h-[85vh]">
       <DrawerHeader class="border-border/60 px-6 pb-4 text-left gap-0.5">

@@ -13,6 +13,7 @@ import {
   Truck,
   User,
   Users,
+  Wallet,
 } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUsersStore } from '@/stores/users'
@@ -50,6 +51,7 @@ const items = [
   { title: 'Proveedores', url: '/suppliers', icon: Truck, permission: 'suppliers:view' },
   { title: 'Movimientos', url: '/moves', icon: ArrowLeftRight, permission: 'inventory:view-moves' },
   { title: 'Ventas', url: '/sales', icon: ShoppingBag, permission: 'sales:view-recent' },
+  { title: 'Caja', url: '/cash', icon: Wallet, permission: 'cash:view' },
 ]
 
 const isDesktop = useMediaQuery('(min-width: 768px)')

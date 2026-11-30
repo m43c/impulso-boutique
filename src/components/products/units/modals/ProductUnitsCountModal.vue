@@ -181,7 +181,7 @@ const isSubmitting = computed(() => productsStore.isRegisteringCount)
     <DialogContent class="gap-0 overflow-hidden p-0 sm:max-w-sm">
       <DialogHeader class="border-border/60 gap-0 px-6 pt-5 pb-3">
         <!-- Title -->
-        <DialogTitle class="text-sm">{{ title }}</DialogTitle>
+        <DialogTitle class="text-[13px] pb-1">{{ title }}</DialogTitle>
         <!-- Product name -->
         <TooltipProvider v-if="product" :delay-duration="200">
           <Tooltip>

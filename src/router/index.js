@@ -97,6 +97,13 @@ const router = createRouter({
             breadcrumb: [{ title: 'Ventas', to: { name: 'sales' } }],
           },
         },
+        // Cash routes
+        {
+          path: 'cash',
+          name: 'cash',
+          component: () => import('@/views/CashView.vue'),
+          meta: { title: 'Caja', permissions: ['cash:view'] },
+        },
       ],
     },
     // 404 not found
