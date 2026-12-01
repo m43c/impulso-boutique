@@ -48,6 +48,7 @@ export const columns = [
     accessorKey: 'created_at',
     header: 'Fecha',
     enableGlobalFilter: false,
+    sortDescFirst: true,
     meta: { skeletonClass: 'h-4 w-32', cellClass: 'max-w-[120px] text-xs' },
     cell: (info) => h('span', { class: 'whitespace-nowrap' }, formatDateTime(info.getValue())),
   },

@@ -138,6 +138,7 @@ const table = useTable({
   },
   columns,
   enableMultiSort: false,
+  enableSortingRemoval: false,
   initialState: {
     sorting: [{ id: 'created_at', desc: true }],
   },

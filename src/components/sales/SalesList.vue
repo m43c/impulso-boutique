@@ -110,6 +110,7 @@ const table = useTable({
   },
   columns,
   enableMultiSort: false,
+  enableSortingRemoval: false,
   globalFilterFn: 'includesStringNormalized',
   initialState: {
     sorting: [{ id: 'created_at', desc: true }],

@@ -33,6 +33,7 @@ export const columns = [
     accessorKey: 'created_at',
     header: 'Fecha',
     enableGlobalFilter: false,
+    sortDescFirst: true,
     meta: { skeletonClass: 'h-4 w-32', cellClass: 'max-w-[80px] text-xs' },
     cell: (info) => h('span', { class: 'whitespace-nowrap' }, formatDateTimeLaPaz(info.getValue())),
   },
@@ -72,6 +73,7 @@ export const columns = [
     accessorFn: (row) => Number(row.total_amount ?? 0),
     header: 'Total',
     enableGlobalFilter: false,
+    sortDescFirst: true,
     meta: {
       headerClass: 'justify-end',
       skeletonClass: 'ml-auto h-4 w-16',
