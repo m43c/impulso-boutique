@@ -29,6 +29,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -170,7 +174,18 @@ watch(isOpen, (open) => {
 </script>
 
 <template>
-  <Popover v-model:open="isOpen">
+  <Button
+    v-if="disabled"
+    variant="outline"
+    size="sm"
+    class="mr-auto h-8 shrink-0 text-xs font-normal lg:mr-0 pointer-events-none"
+    aria-label="Filtrar por rango de fechas"
+    tabindex="-1"
+  >
+    <Clock class="h-3 w-3 shrink-0" />
+    {{ label }}
+  </Button>
+  <Popover v-else v-model:open="isOpen">
     <PopoverTrigger as-child>
       <Button
         variant="outline"

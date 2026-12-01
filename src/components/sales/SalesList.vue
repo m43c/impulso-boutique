@@ -277,6 +277,7 @@ function handleClearSearch() {
             :model-value="effectiveDateRange"
             :presets="datePresets"
             :allow-custom="canViewHistory"
+            :disabled="!canViewHistory"
             @update:model-value="handleDateRangeChange"
           />
           <!-- Refresh -->
