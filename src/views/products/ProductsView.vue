@@ -43,11 +43,12 @@ const formTitle = computed(() => {
   if (formMode.value === 'edit') {
     return 'Editar producto'
   }
+
   if (formMode.value === 'variant') {
     return 'Crear variante'
   }
 
-  return 'Crear producto'
+  return 'Agregar producto'
 })
 
 const formDescription = computed(() => {
@@ -251,7 +252,7 @@ async function handleToggleStatus(product) {
     >
       <PackagePlus class="size-5" />
     </Button>
-    <!-- Desktop view (sheet) -->
+    <!-- Desktop view -->
     <Sheet v-if="isDesktop" v-model:open="isSheetOpen">
       <SheetContent
         v-if="can('products:create') || can('products:update')"
@@ -259,7 +260,7 @@ async function handleToggleStatus(product) {
         class="w-full px-5 py-4 sm:max-w-md"
       >
         <SheetHeader class="gap-0.5 p-0 pb-0">
-          <SheetTitle class="lg:text-sm">{{ formTitle }}</SheetTitle>
+          <SheetTitle class="lg:text-[13px]">{{ formTitle }}</SheetTitle>
           <SheetDescription class="lg:text-xs">{{ formDescription }}</SheetDescription>
         </SheetHeader>
         <ProductForm
@@ -274,22 +275,23 @@ async function handleToggleStatus(product) {
         />
       </SheetContent>
     </Sheet>
-    <!-- Mobile view (drawer) -->
+    <!-- Mobile view -->
     <Drawer v-else v-model:open="isSheetOpen">
       <DrawerContent
         v-if="can('products:create') || can('products:update')"
         class="flex h-[90dvh] flex-col pb-1"
       >
         <DrawerHeader class="px-5 pt-3 pb-2 text-left gap-0">
-          <DrawerTitle class="text-sm">{{ formTitle }}</DrawerTitle>
+          <DrawerTitle class="text-[13px]">{{ formTitle }}</DrawerTitle>
           <DrawerDescription class="text-xs">{{ formDescription }}</DrawerDescription>
         </DrawerHeader>
+
 
         <ProductForm
           class="min-h-0 flex-1 px-5 pb-4"
           :product="formProduct"
           :mode="formMode"
-          :is-loading="productsStore.isCreating || productsStore.isUpdating"
+          :is-loAgregar="productsStore.isCreating || productsStore.isUpdating"
           :error-message="formError"
           :options="productsStore.options"
           :suppliers="suppliersStore.suppliers"

@@ -13,6 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton'
       </div>
       <!-- Units -->
       <Skeleton class="h-4 w-3/4" />
+      <div class="flex justify-between">
+        <Skeleton class="h-4 w-8" />
+        <Skeleton class="h-4 w-12" />
+      </div>
       <!-- Quantity + payment -->
       <div class="flex items-center justify-between gap-2">
         <Skeleton class="h-3.5 w-32" />

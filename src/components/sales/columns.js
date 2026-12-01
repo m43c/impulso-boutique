@@ -33,6 +33,7 @@ export const columns = [
     accessorKey: 'created_at',
     header: 'Fecha',
     enableGlobalFilter: false,
+    sortDescFirst: true,
     meta: { skeletonClass: 'h-4 w-32', cellClass: 'max-w-[80px] text-xs' },
     cell: (info) => h('span', { class: 'whitespace-nowrap' }, formatDateTimeLaPaz(info.getValue())),
   },
@@ -42,7 +43,7 @@ export const columns = [
     header: 'Productos',
     enableSorting: false,
     enableGlobalFilter: false,
-    meta: { skeletonClass: 'h-4 w-44', cellClass: 'max-w-[260px] text-xs' },
+    meta: { skeletonClass: 'h-4 w-60', cellClass: 'max-w-[260px] text-xs' },
     cell: (info) => {
       const count = Number(info.row.original.items_count ?? 0)
       const returned = countReturnedUnits(info.row.original)
@@ -72,6 +73,7 @@ export const columns = [
     accessorFn: (row) => Number(row.total_amount ?? 0),
     header: 'Total',
     enableGlobalFilter: false,
+    sortDescFirst: true,
     meta: {
       headerClass: 'justify-end',
       skeletonClass: 'ml-auto h-4 w-16',
@@ -141,4 +143,29 @@ export const columns = [
     meta: { skeletonClass: 'ml-auto h-4 w-4', cellClass: 'w-8 text-right' },
     cell: () => h(ChevronRight, { class: 'text-muted-foreground ml-auto h-4 w-4' }),
   },
+]
+
+const netAmountColumn = {
+  id: 'net_amount',
+  accessorFn: (row) => Number(row.net_amount ?? 0),
+  header: 'Neto',
+  enableGlobalFilter: false,
+  sortDescFirst: true,
+  meta: {
+    headerClass: 'justify-end',
+    skeletonClass: 'ml-auto h-4 w-16',
+    cellClass: 'text-right text-xs',
+  },
+  cell: (info) =>
+    h(
+      'span',
+      { class: 'font-medium whitespace-nowrap tabular-nums' },
+      formatSaleTotal(info.getValue()),
+    ),
+}
+
+export const historyColumns = [
+  ...columns.slice(0, 3),
+  netAmountColumn,
+  ...columns.slice(3),
 ]

@@ -188,6 +188,18 @@ function handleCancel() {
 function getSupplier(id) {
   return supplierOptions.value.find((s) => s.id === id)
 }
+
+const submitLabel = computed(() => {
+  const isBusy = isSubmitting.value || props.isLoading
+
+  const labels = {
+    create: isBusy ? 'Agregando producto...' : 'Agregar producto',
+    edit: isBusy ? 'Guardando cambios...' : 'Guardar cambios',
+    variant: isBusy ? 'Creando variante...' : 'Crear variante',
+  }
+
+  return labels[currentMode.value] ?? (isBusy ? 'Guardando...' : 'Guardar')
+})
 </script>
 
 <template>
@@ -245,7 +257,6 @@ function getSupplier(id) {
         </Field>
       </VeeField>
       <!-- Details -->
-      <!-- <div class="grid grid-cols-2 gap-4"> -->
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <!-- Category -->
         <VeeField v-slot="{ value, handleChange, errors }" name="category">
@@ -323,7 +334,6 @@ function getSupplier(id) {
           </Field>
         </VeeField>
       </div>
-
       <!-- Price and stock min. -->
       <div class="grid grid-cols-2 gap-4">
         <!-- Price -->
@@ -457,10 +467,10 @@ function getSupplier(id) {
         type="submit"
         :size="isDesktop ? 'sm' : ''"
         :disabled="isSubmitting || isLoading"
-        class="w-full md:order-2 md:w-auto md:min-w-24"
+        class="w-full md:order-2 md:w-auto"
       >
         <Loader2 v-if="isSubmitting || isLoading" class="animate-spin" />
-        <span class="lg:text-xs">{{ isSubmitting || isLoading ? 'Guardando...' : 'Guardar' }}</span>
+        <span class="lg:text-xs">{{ submitLabel }}</span>
       </Button>
       <Button
         type="button"

@@ -33,6 +33,7 @@ import QrScannerModal from '@/components/scan/QrScannerModal.vue'
 import { IMAGE_SIZES } from '@/services/cloudinary'
 import { useReturnsStore } from '@/stores/returns'
 import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from '@/utils/sales'
 import { formatPaymentMethod, shortId } from '@/utils/sales'
 import { buildReturnSuccessMessage, RETURN_REASONS } from '@/utils/returns'
 
@@ -70,7 +71,7 @@ const saleCaption = computed(() => {
     return ''
   }
 
-  const price = formatCurrency(props.unit.unit_price)
+  const price = formatSaleAmount(props.unit.unit_price)
   const method = props.sale.payment_method
     ? formatPaymentMethod(props.sale.payment_method)
     : 'sin cobro'
@@ -99,7 +100,7 @@ const exchangeOnlyMessage = computed(() => {
 const refundAmount = computed(() => Number(props.unit?.unit_price ?? 0))
 
 const refundText = computed(() => {
-  const amount = formatCurrency(refundAmount.value)
+  const amount = formatSaleAmount(refundAmount.value)
 
   if (props.sale?.payment_method === 'qr_transfer') {
     return `Se devolverán ${amount} por transferencia QR. La transferencia se hace a mano en tu banco.`
@@ -123,7 +124,7 @@ const replacementWarnings = computed(() => {
 
   if (replacementPrice !== paidPrice) {
     warnings.push(
-      `Esta unidad cuesta ${formatCurrency(replacementPrice)}; debe costar ${formatCurrency(paidPrice)}.`,
+      `Esta unidad cuesta ${formatSaleAmount(replacementPrice)}; debe costar ${formatSaleAmount(paidPrice)}.`,
     )
   }
 
@@ -338,7 +339,7 @@ async function submit() {
         <template v-if="type === 'exchange'">
           <div class="flex flex-col gap-2">
             <p class="text-xs font-medium">
-              Unidad de reemplazo debe costar {{ formatCurrency(unit.unit_price) }}
+              Unidad de reemplazo debe costar {{ formatSaleAmount(unit.unit_price) }}
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <Button
@@ -412,7 +413,7 @@ async function submit() {
               </Button>
               <p class="flex items-center gap-1.5 text-xs">
                 <span class="font-medium tabular-nums">
-                  {{ formatCurrency(replacement.price) }}
+                  {{ formatSaleAmount(replacement.price) }}
                 </span>
                 <span class="text-muted-foreground">·</span>
                 <span
@@ -547,7 +548,7 @@ async function submit() {
         <template v-if="type === 'exchange'">
           <div class="flex flex-col gap-2">
             <p class="text-xs font-medium">
-              Unidad de reemplazo debe costar {{ formatCurrency(unit.unit_price) }}
+              Unidad de reemplazo debe costar {{ formatSaleAmount(unit.unit_price) }}
             </p>
             <Button
               variant="outline"
@@ -620,7 +621,7 @@ async function submit() {
               </Button>
               <p class="flex items-center gap-1.5 text-xs">
                 <span class="font-medium tabular-nums">
-                  {{ formatCurrency(replacement.price) }}
+                  {{ formatSaleAmount(replacement.price) }}
                 </span>
                 <span class="text-muted-foreground">·</span>
                 <span

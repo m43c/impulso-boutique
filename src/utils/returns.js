@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from './sales'
 
 const RETURN_TYPE_LABELS = {
   refund: 'Reembolso',
@@ -122,7 +122,7 @@ export function buildReturnSuccessMessage({ type, refundAmount, refundMethod, re
     return `Cambio registrado. Entrega la unidad de reemplazo (${formatReplacementSummary(replacement)}). La devuelta quedó en revisión.`
   }
 
-  const amount = formatCurrency(refundAmount ?? 0)
+  const amount = formatSaleAmount(refundAmount ?? 0)
 
   if (refundMethod === 'qr_transfer') {
     return `Reembolso registrado. Devuelve ${amount} por transferencia QR (hazla a mano en tu banco). La unidad quedó en revisión.`

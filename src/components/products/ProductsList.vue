@@ -45,7 +45,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { formatDateTime, formatRelativeDate } from '@/utils/date'
-import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from '@/utils/sales'
 import { columns } from '@/components/products/columns'
 import { features } from '@/components/common/tableFeatures'
 import ProductCardSkeleton from '@/components/products/ProductCardSkeleton.vue'
@@ -477,7 +477,7 @@ function sortIcon(column) {
               <div class="mt-1 flex items-start justify-between border-t pt-2">
                 <!-- Price -->
                 <span class="text-sm font-semibold">
-                  {{ formatCurrency(row.original.price) }}
+                  {{ formatSaleAmount(row.original.price) }}
                 </span>
                 <!-- Stock -->
                 <div class="flex flex-col items-end gap-0.5">

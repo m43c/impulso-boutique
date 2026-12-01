@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useProductsStore } from '@/stores/products'
 import { toast } from 'vue-sonner'
 import { Boxes, ClipboardCheck, CircleAlert, Loader2 } from '@lucide/vue'
@@ -21,6 +21,7 @@ import ProductUnitReactivateModal from '@/components/products/units/modals/Produ
 import ProductUnitsCountModal from '@/components/products/units/modals/ProductUnitsCountModal.vue'
 
 const route = useRoute()
+const router = useRouter()
 const productsStore = useProductsStore()
 const { can } = usePermissions()
 
@@ -143,6 +144,14 @@ function handleUnitViewQr(unit) {
 function handleQrReprint(unit) {
   registeredUnitIds.value = [unit.id]
   isLabelsModalOpen.value = true
+}
+
+function handleViewSale(saleId) {
+  if (!saleId) {
+    return
+  }
+
+  router.push({ name: 'sales', query: { sale: saleId } })
 }
 
 function handleRegisterExit(unit) {
@@ -335,6 +344,7 @@ onBeforeUnmount(() => {
                 :history="productsStore.productHistory"
                 :is-loading="productsStore.isFetchingHistory"
                 @refresh="() => productsStore.fetchProductHistory(product.id)"
+                @view-sale="handleViewSale"
               />
             </TabsContent>
           </div>

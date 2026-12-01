@@ -25,6 +25,14 @@ const props = defineProps({
       { value: 'yesterday', label: 'Ayer' },
     ],
   },
+  allowCustom: {
+    type: Boolean,
+    default: true,
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -113,6 +121,10 @@ const isCustomValid = computed(() => {
 })
 
 function openCustom() {
+  if (!props.allowCustom) {
+    return
+  }
+
   isCustomMode.value = true
   customFrom.value = props.modelValue?.from ? laPazDateKey(props.modelValue.from) : ''
   customTo.value = props.modelValue?.to
@@ -148,6 +160,11 @@ watch(isOpen, (open) => {
     return
   }
 
+  if (!props.allowCustom) {
+    isCustomMode.value = false
+    return
+  }
+
   if (props.modelValue?.preset === 'custom') {
     openCustom()
   } else {
@@ -157,7 +174,18 @@ watch(isOpen, (open) => {
 </script>
 
 <template>
-  <Popover v-model:open="isOpen">
+  <Button
+    v-if="disabled"
+    variant="outline"
+    size="sm"
+    class="mr-auto h-8 shrink-0 text-xs font-normal lg:mr-0 pointer-events-none"
+    aria-label="Filtrar por rango de fechas"
+    tabindex="-1"
+  >
+    <Clock class="h-3 w-3 shrink-0" />
+    {{ label }}
+  </Button>
+  <Popover v-else v-model:open="isOpen">
     <PopoverTrigger as-child>
       <Button
         variant="outline"
@@ -183,6 +211,7 @@ watch(isOpen, (open) => {
           <Check v-if="modelValue.preset === preset.value" class="h-3.5 w-3.5" />
         </button>
         <button
+          v-if="allowCustom"
           type="button"
           class="hover:bg-accent flex h-8 w-full items-center justify-between rounded-sm px-2 text-xs transition-colors"
           :class="{ 'text-primary font-medium': modelValue.preset === 'custom' }"
@@ -192,7 +221,7 @@ watch(isOpen, (open) => {
           <Check v-if="modelValue.preset === 'custom'" class="h-3.5 w-3.5" />
         </button>
       </div>
-      <template v-if="isCustomMode">
+      <template v-if="allowCustom && isCustomMode">
         <Separator class="my-2" />
         <div class="grid gap-2 px-1 pb-1">
           <div class="grid gap-1">

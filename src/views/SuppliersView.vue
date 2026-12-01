@@ -252,10 +252,10 @@ function handleConfirmDeactivate() {
     <Dialog v-if="isDesktop" v-model:open="isFormOpen">
       <DialogContent
         v-if="can('suppliers:create') || can('suppliers:update')"
-        class="px-5 py-4 sm:max-w-sm"
+        class="px-5 pt-4 pb-5 sm:max-w-sm"
       >
-        <DialogHeader>
-          <DialogTitle class="text-sm">{{ formTitle }}</DialogTitle>
+        <DialogHeader class="gap-0">
+          <DialogTitle class="text-[13px] pb-1">{{ formTitle }}</DialogTitle>
           <DialogDescription class="text-xs">{{ formDescription }}</DialogDescription>
         </DialogHeader>
         <SupplierForm

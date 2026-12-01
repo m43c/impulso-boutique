@@ -86,7 +86,7 @@ function handleCancel() {
   <Dialog v-if="isDesktop" v-model:open="openModel">
     <DialogContent class="gap-0 overflow-hidden p-0 sm:max-w-sm">
       <DialogHeader class="border-border/60 gap-1 px-6 pt-6">
-        <DialogTitle class="text-sm">Reactivar unidad</DialogTitle>
+        <DialogTitle class="text-[13px]">Reactivar unidad</DialogTitle>
         <DialogDescription v-if="unit" class="pb-2.5 text-xs">
           Unidad {{ unit.id.slice(0, 8) }}
           <span v-if="product">- {{ product.name }}</span>

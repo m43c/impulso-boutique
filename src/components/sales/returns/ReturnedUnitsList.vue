@@ -38,7 +38,7 @@ import { features } from '@/components/common/tableFeatures'
 import TableFacetedFilters from '@/components/common/TableFacetedFilters.vue'
 import TableSortDropdown from '@/components/common/TableSortDropdown.vue'
 import { IMAGE_SIZES } from '@/services/cloudinary'
-import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from '@/utils/sales'
 import { formatDateTimeLaPaz } from '@/utils/date'
 import { formatReturnReason, formatReturnReplacement, formatReturnType } from '@/utils/returns'
 
@@ -437,7 +437,7 @@ function sortIcon(column) {
                 </div>
                 <!-- Price -->
                 <p class="text-xs font-medium tabular-nums">
-                  Pagó {{ formatCurrency(row.original.unit_price) }}
+                  Pagó {{ formatSaleAmount(row.original.unit_price) }}
                 </p>
                 <!-- Note -->
                 <p v-if="row.original.return_note" class="text-muted-foreground text-xs italic">

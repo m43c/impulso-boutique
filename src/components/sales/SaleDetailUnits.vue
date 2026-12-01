@@ -2,14 +2,13 @@
 import { Button } from '@/components/ui/button'
 import ProductImage from '@/components/products/ProductImage.vue'
 import { IMAGE_SIZES } from '@/services/cloudinary'
-import { formatCurrency } from '@/utils/currency'
 import {
   formatReplacedUnit,
   formatReturnReason,
   formatReturnReplacement,
   formatReturnType,
 } from '@/utils/returns'
-import { shortId } from '@/utils/sales'
+import { formatSaleAmount, shortId } from '@/utils/sales'
 
 defineProps({
   units: { type: Array, default: () => [] },
@@ -62,7 +61,7 @@ function variantLabel(unit) {
       </div>
       <div class="-mt-0.5 flex shrink-0 flex-col items-end gap-1">
         <span class="text-sm font-medium tabular-nums">
-          {{ formatCurrency(unit.unit_price) }}
+          {{ formatSaleAmount(unit.unit_price) }}
         </span>
         <Button
           v-if="canCreateReturn && unit.can_return"

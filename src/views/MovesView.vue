@@ -74,7 +74,7 @@ async function fetchMovesPage(params) {
 }
 
 const {
-  rows: movements,
+  rows: moves,
   isLoading,
   error,
   search,
@@ -119,12 +119,20 @@ function handleViewUnit(unitId) {
 
   router.push({ name: 'unit-details', params: { id: unitId } })
 }
+
+function handleViewSale(saleId) {
+  if (!saleId) {
+    return
+  }
+
+  router.push({ name: 'sales', query: { sale: saleId } })
+}
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4 px-6">
     <MovesList
-      :rows="movements"
+      :rows="moves"
       :is-loading="isLoading"
       :error="error"
       :search="search"
@@ -145,6 +153,7 @@ function handleViewUnit(unitId) {
       @date-range-change="setDateRange"
       @view-product="handleViewProduct"
       @view-unit="handleViewUnit"
+      @view-sale="handleViewSale"
     />
   </div>
 </template>

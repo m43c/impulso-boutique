@@ -104,7 +104,7 @@ function handleCancel() {
   <Dialog v-if="isDesktop" v-model:open="openModel">
     <DialogContent class="gap-0 overflow-hidden p-0 sm:max-w-sm">
       <DialogHeader class="border-border/60 px-6 pt-6">
-        <DialogTitle class="text-sm">Registrar salida de unidad</DialogTitle>
+        <DialogTitle class="text-[13px]">Registrar salida de unidad</DialogTitle>
         <DialogDescription v-if="unit" class="pb-2 text-xs">
           Unidad {{ unit.id.slice(0, 8) }}
           <span v-if="product">- {{ product.name }}</span>
