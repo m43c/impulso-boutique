@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { formatDate, formatDateTime, formatRelativeDate } from '@/utils/date'
-import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from '@/utils/sales'
 import { normalizeText } from '@/utils/text'
 import { IMAGE_SIZES } from '@/services/cloudinary'
 import ProductImage from '@/components/products/ProductImage.vue'
@@ -179,7 +179,7 @@ export const columns = [
       cellClass: 'text-end text-xs max-w-[100px]',
       skeletonClass: 'ml-auto h-4 w-12',
     },
-    cell: (info) => formatCurrency(info.getValue()),
+    cell: (info) => formatSaleAmount(info.getValue()),
   },
   {
     accessorKey: 'is_active',

@@ -44,6 +44,7 @@ export function useServerTable({
   const isLoading = ref(false)
   const error = ref(null)
   const totalCount = ref(0)
+  const totals = ref(null)
   const facets = ref(null)
 
   const search = ref('')
@@ -98,6 +99,7 @@ export function useServerTable({
 
       rows.value = result?.rows ?? []
       totalCount.value = Number(result?.totalCount ?? rows.value.length)
+      totals.value = result?.totals ?? null
       facets.value = result?.facets ?? null
 
       const pages = pageCount.value
@@ -116,6 +118,7 @@ export function useServerTable({
       error.value = errorMessage
       rows.value = []
       totalCount.value = 0
+      totals.value = null
       facets.value = null
     } finally {
       if (id === requestId) {
@@ -286,6 +289,7 @@ export function useServerTable({
     isLoading,
     error,
     totalCount,
+    totals,
     facets,
     pageCount,
     tableState,

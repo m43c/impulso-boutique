@@ -19,11 +19,15 @@ export function formatPaymentMethod(paymentMethod) {
   return PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod
 }
 
+export function formatSaleAmount(amount) {
+  return formatCurrency(Number(amount ?? 0)).replace(/,00$/, '')
+}
+
 export function formatSaleTotal(totalAmount) {
   // const total = Number(totalAmount ?? 0)
   // return total > 0 ? formatCurrency(total) : '—'
 
-  return formatCurrency(Number(totalAmount ?? 0))
+  return formatSaleAmount(totalAmount)
 }
 
 export function formatItemsCount(itemsCount) {

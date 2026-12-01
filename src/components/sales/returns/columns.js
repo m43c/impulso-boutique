@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import ProductImage from '@/components/products/ProductImage.vue'
 import ReturnUnitActions from '@/components/sales/returns/ReturnUnitActions.vue'
 import { IMAGE_SIZES } from '@/services/cloudinary'
-import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from '@/utils/sales'
 import { formatDateTimeLaPaz } from '@/utils/date'
 import { formatReturnReason, formatReturnReplacement, formatReturnType } from '@/utils/returns'
 import { normalizeText } from '@/utils/text'
@@ -171,7 +171,7 @@ export const columns = [
       cellClass: 'whitespace-nowrap text-xs',
     },
     cell: (info) =>
-      h('span', { class: 'font-medium tabular-nums' }, formatCurrency(info.getValue())),
+      h('span', { class: 'font-medium tabular-nums' }, formatSaleAmount(info.getValue())),
   },
   {
     id: 'actions',

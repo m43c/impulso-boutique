@@ -25,12 +25,13 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { columns, saleItemsPreview } from '@/components/sales/columns'
+import { columns, historyColumns, saleItemsPreview } from '@/components/sales/columns'
 import { features } from '@/components/common/tableFeatures'
 import TableFacetedFilters from '@/components/common/TableFacetedFilters.vue'
 import TableSortDropdown from '@/components/common/TableSortDropdown.vue'
@@ -57,6 +58,12 @@ const props = defineProps({
   pageSize: { type: Number, default: 15 },
   pageCount: { type: Number, default: 0 },
   showNewSale: { type: Boolean, default: true },
+  mode: {
+    type: String,
+    default: 'recent',
+    validator: (value) => ['recent', 'history'].includes(value),
+  },
+  totals: { type: Object, default: null },
 })
 
 const emit = defineEmits([
@@ -82,13 +89,23 @@ const ALL_SALE_PRESETS = [
   { value: 'today', label: 'Hoy' },
   { value: 'yesterday', label: 'Ayer' },
 ]
+const HISTORY_SALE_PRESETS = [{ value: 'all', label: 'Todo' }, ...ALL_SALE_PRESETS]
 const RECENT_SALE_PRESETS = [ALL_SALE_PRESETS[0]]
 
 const canViewHistory = computed(() => can('sales:view-history'))
-const datePresets = computed(() => (canViewHistory.value ? ALL_SALE_PRESETS : RECENT_SALE_PRESETS))
+const isHistoryMode = computed(() => props.mode === 'history' && canViewHistory.value)
+const tableColumns = computed(() => (isHistoryMode.value ? historyColumns : columns))
+const datePresets = computed(() => {
+  if (!canViewHistory.value) {
+    return RECENT_SALE_PRESETS
+  }
+
+  return isHistoryMode.value ? HISTORY_SALE_PRESETS : ALL_SALE_PRESETS
+})
 const effectiveDateRange = computed(() =>
   canViewHistory.value ? props.dateRange : { preset: '24h', from: null, to: null },
 )
+const totalsSalesCount = computed(() => Number(props.totals?.sales_count ?? 0))
 
 const inputRef = ref(null)
 
@@ -108,7 +125,7 @@ const table = useTable({
   get data() {
     return props.rows
   },
-  columns,
+  columns: tableColumns,
   enableMultiSort: false,
   enableSortingRemoval: false,
   globalFilterFn: 'includesStringNormalized',
@@ -127,12 +144,23 @@ const table = useTable({
 
 const hasSearch = computed(() => props.search.trim().length > 0)
 
-const sortOptions = [
-  { label: 'Fecha: más recientes', columnId: 'created_at', desc: true },
-  { label: 'Fecha: más antiguos', columnId: 'created_at', desc: false, separator: true },
-  { label: 'Total: menor primero', columnId: 'total_amount', desc: false },
-  { label: 'Total: mayor primero', columnId: 'total_amount', desc: true },
-]
+const sortOptions = computed(() => {
+  const options = [
+    { label: 'Fecha: más recientes', columnId: 'created_at', desc: true },
+    { label: 'Fecha: más antiguos', columnId: 'created_at', desc: false, separator: true },
+    { label: 'Total: menor primero', columnId: 'total_amount', desc: false },
+    { label: 'Total: mayor primero', columnId: 'total_amount', desc: true },
+  ]
+
+  if (isHistoryMode.value) {
+    options.push(
+      { label: 'Neto: menor primero', columnId: 'net_amount', desc: false, separator: true },
+      { label: 'Neto: mayor primero', columnId: 'net_amount', desc: true },
+    )
+  }
+
+  return options
+})
 
 const filterableColumns = [
   {
@@ -174,13 +202,19 @@ const hasActiveFilters = computed(
     }, 0) > 0,
 )
 const hasQuery = computed(() => hasSearch.value || hasActiveFilters.value)
-const isDefaultDateRange = computed(() => (effectiveDateRange.value?.preset ?? '24h') === '24h')
+const emptyPreset = computed(() => effectiveDateRange.value?.preset ?? '24h')
 const emptyTitle = computed(() => {
   if (hasQuery.value) {
     return 'No se encontraron ventas'
   }
 
-  return isDefaultDateRange.value
+  if (isHistoryMode.value) {
+    return emptyPreset.value === 'all'
+      ? 'Aún no hay ventas registradas'
+      : 'No hay ventas en el rango seleccionado'
+  }
+
+  return emptyPreset.value === '24h'
     ? 'No hay ventas en las últimas 24 horas'
     : 'No hay ventas en el rango seleccionado'
 })
@@ -189,7 +223,11 @@ const emptyDescription = computed(() => {
     return 'Ajusta los filtros o la búsqueda.'
   }
 
-  return isDefaultDateRange.value
+  const isDefaultRange = isHistoryMode.value
+    ? emptyPreset.value === 'all'
+    : emptyPreset.value === '24h'
+
+  return isDefaultRange
     ? 'Las ventas registradas aparecerán aquí.'
     : 'Prueba con otro rango de fechas.'
 })
@@ -229,6 +267,28 @@ function handleClearSearch() {
   emit('clear-search')
   nextTick(() => inputRef.value?.$el?.focus?.())
 }
+
+function totalCellText(column) {
+  const id = column.id || column.accessorKey
+
+  if (id === 'created_at') {
+    return `Total (${totalsSalesCount.value} ${totalsSalesCount.value === 1 ? 'venta' : 'ventas'})`
+  }
+
+  if (id === 'items') {
+    return `Reembolsado ${formatSaleTotal(props.totals?.refunded_amount ?? 0)}`
+  }
+
+  if (id === 'total_amount') {
+    return formatSaleTotal(props.totals?.total_amount ?? 0)
+  }
+
+  if (id === 'net_amount') {
+    return formatSaleTotal(props.totals?.net_amount ?? 0)
+  }
+
+  return ''
+}
 </script>
 
 <template>
@@ -251,8 +311,9 @@ function handleClearSearch() {
       <template v-else>
         <!-- Toolbar -->
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2.5 lg:flex-nowrap">
+          <slot name="toolbar-start" />
           <!-- Search -->
-          <div class="relative w-full">
+          <div class="relative w-full lg:w-auto lg:min-w-0 lg:flex-1">
             <Search class="text-muted-foreground absolute top-2 left-2.5 h-4 w-4" />
             <Input
               ref="inputRef"
@@ -353,7 +414,7 @@ function handleClearSearch() {
                 <template v-if="isLoading">
                   <TableRow v-for="row in pageSize" :key="`sk-${row}`">
                     <TableCell
-                      v-for="column in columns"
+                      v-for="column in tableColumns"
                       :key="column.id || column.accessorKey"
                       :class="[column.meta?.cellClass || '', 'border-b']"
                     >
@@ -379,6 +440,24 @@ function handleClearSearch() {
                   </TableRow>
                 </template>
               </TableBody>
+              <TableFooter v-if="isHistoryMode && totals && !isLoading && rows.length">
+                <TableRow class="hover:bg-transparent">
+                  <TableCell
+                    v-for="column in tableColumns"
+                    :key="`total-${column.id || column.accessorKey}`"
+                    :class="[column.meta?.cellClass || '', 'border-b']"
+                  >
+                    <span
+                      :class="[
+                        'block truncate text-xs',
+                        (column.id || column.accessorKey) === 'net_amount' ? 'font-semibold' : '',
+                      ]"
+                    >
+                      {{ totalCellText(column) }}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
             </Table>
             <!-- Empty state -->
             <div
@@ -427,6 +506,12 @@ function handleClearSearch() {
                   </span>
                 </div>
                 <p class="truncate text-sm">{{ saleItemsPreview(row.original) }}</p>
+                <div v-if="isHistoryMode" class="flex items-center justify-between gap-2 text-xs">
+                  <span class="text-muted-foreground">Neto</span>
+                  <span class="font-semibold tabular-nums">
+                    {{ formatSaleTotal(row.original.net_amount) }}
+                  </span>
+                </div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-muted-foreground min-w-0 truncate text-xs">
                     {{ formatItemsCount(row.original.items_count) }} ·
@@ -461,6 +546,33 @@ function handleClearSearch() {
               {{ hasSearch ? 'Limpiar búsqueda' : 'Limpiar filtros' }}
             </Button>
           </div>
+          <Card
+            v-if="isHistoryMode && totals && !isLoading && rows.length"
+            class="shrink-0 border-dashed py-0"
+          >
+            <CardContent class="grid gap-1.5 p-4 text-xs">
+              <div class="flex items-center justify-between font-medium">
+                <span>Total</span>
+                <span>
+                  {{ totalsSalesCount }} {{ totalsSalesCount === 1 ? 'venta' : 'ventas' }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-muted-foreground">Bruto</span>
+                <span class="font-mono">{{ formatSaleTotal(totals.total_amount) }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-muted-foreground">Reembolsado</span>
+                <span class="font-mono text-amber-500">
+                  {{ formatSaleTotal(totals.refunded_amount) }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-3 font-semibold">
+                <span>Neto</span>
+                <span class="font-mono">{{ formatSaleTotal(totals.net_amount) }}</span>
+              </div>
+            </CardContent>
+          </Card>
         </div>
         <!-- Pagination -->
         <div

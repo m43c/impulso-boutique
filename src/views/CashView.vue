@@ -69,7 +69,7 @@ async function handleSuccess() {
             Historial
           </TabsTrigger>
         </TabsList>
-        <p v-if="activeTab === 'history'" class="text-muted-foreground hidden text-xs lg:block">
+        <p v-if="activeTab === 'history'" class="text-muted-foreground hidden text-[13px] lg:block">
           Historial de caja
         </p>
       </div>
