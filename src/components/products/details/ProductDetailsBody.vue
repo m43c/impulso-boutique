@@ -10,7 +10,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { formatDateTime } from '@/utils/date'
-import { formatCurrency } from '@/utils/currency'
+import { formatSaleAmount } from '@/utils/sales'
 import { IMAGE_SIZES } from '@/services/cloudinary'
 import ProductImage from '@/components/products/ProductImage.vue'
 
@@ -148,7 +148,7 @@ const stockAlert = computed(() => {
         <!-- Price -->
         <div class="flex gap-2">
           <span class="text-muted-foreground shrink-0">Precio:</span>
-          <span class="min-w-0 truncate font-semibold">{{ formatCurrency(product.price) }}</span>
+          <span class="min-w-0 truncate font-semibold">{{ formatSaleAmount(product.price) }}</span>
         </div>
         <!-- Min stock (alert when low or empty) -->
         <span
@@ -337,7 +337,7 @@ const stockAlert = computed(() => {
         <!-- Price -->
         <div class="flex items-center gap-2">
           <span class="text-muted-foreground text-xs">Precio:</span>
-          <span class="text-sm font-semibold">{{ formatCurrency(product.price) }}</span>
+          <span class="text-sm font-semibold">{{ formatSaleAmount(product.price) }}</span>
         </div>
         <!-- Min stock (alert when low or empty) -->
         <span
