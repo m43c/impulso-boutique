@@ -135,7 +135,7 @@ function handleCancel() {
         >
           <Loader2 v-if="productsStore.isReactivatingUnit" class="mr-2 h-4 w-4 animate-spin" />
           <span class="text-xs">
-            {{ productsStore.isReactivatingUnit ? 'Reactivando…' : 'Reactivar unidad' }}
+            {{ productsStore.isReactivatingUnit ? 'Reactivando unidad…' : 'Reactivar unidad' }}
           </span>
         </Button>
       </div>

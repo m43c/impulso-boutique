@@ -461,7 +461,7 @@ const submitLabel = computed(() => {
         </VeeField>
       </div>
     </FieldGroup>
-    <!-- Actions buttons -->
+    <!-- Action buttons -->
     <div class="flex flex-col gap-2 pt-6 md:flex-row md:justify-end">
       <Button
         type="submit"

@@ -201,7 +201,7 @@ async function handleToggleStatus(user) {
     <Dialog v-if="isDesktop" v-model:open="isFormOpen">
       <DialogContent class="px-5 py-4 sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle class="text-sm">
+          <DialogTitle class="text-[13px]">
             {{ editingUser ? 'Editar usuario' : 'Crear usuario' }}
           </DialogTitle>
           <DialogDescription class="text-xs">

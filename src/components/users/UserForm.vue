@@ -208,7 +208,7 @@ function handleCancel() {
         </FieldSet>
       </VeeField>
     </FieldGroup>
-    <!-- Actions -->
+    <!-- Action buttons -->
     <div class="flex gap-2 pt-6" :class="isDesktop ? 'flex-row justify-end' : 'flex-col'">
       <Button
         type="button"
@@ -223,11 +223,10 @@ function handleCancel() {
         type="submit"
         :size="isDesktop ? 'sm' : ''"
         :disabled="isSubmitting"
-        class="lg:px-6"
         :class="!isDesktop ? 'order-1' : ''"
       >
         <Loader2 v-if="isSubmitting || isLoading" class="animate-spin" />
-        <span class="lg:text-xs">{{ isSubmitting || isLoading ? 'Guardando...' : 'Guardar' }}</span>
+        <span class="lg:text-xs">{{ isSubmitting || isLoading ? 'Creando usuario...' : 'Crear usuario' }}</span>
       </Button>
     </div>
   </form>
