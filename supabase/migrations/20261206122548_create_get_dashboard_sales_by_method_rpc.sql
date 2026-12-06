@@ -1,7 +1,4 @@
-create or replace function public.get_dashboard_sales_by_method (
-  p_from timestamptz,
-  p_to timestamptz
-) returns table (
+create or replace function public.get_dashboard_sales_by_method (p_from timestamptz, p_to timestamptz) returns table (
   payment_method public.payment_type,
   sales_amount decimal(10, 2),
   sales_count bigint
