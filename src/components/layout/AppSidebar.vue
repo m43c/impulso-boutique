@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import {
   ArrowLeftRight,
+  ChartColumn,
   EllipsisVertical,
   Home,
   Package,
@@ -52,6 +53,7 @@ const items = [
   { title: 'Movimientos', url: '/moves', icon: ArrowLeftRight, permission: 'inventory:view-moves' },
   { title: 'Ventas', url: '/sales', icon: ShoppingBag, permission: 'sales:view-recent' },
   { title: 'Caja', url: '/cash', icon: Wallet, permission: 'cash:view' },
+  { title: 'Reportes', url: '/reports', icon: ChartColumn, permission: 'reports:view' },
 ]
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
