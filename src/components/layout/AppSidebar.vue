@@ -9,7 +9,6 @@ import {
   Package,
   LogOut,
   ShoppingBag,
-  Store,
   Truck,
   User,
   Users,
@@ -38,6 +37,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useSidebar } from '@/components/ui/sidebar'
 import { usePermissions } from '@/composables/usePermissions'
+import flowers from '@/assets/flowers.png'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -104,15 +104,18 @@ watch(
     <SidebarHeader>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton>
-            <Store />
-            <span class="text-base font-semibold">Impulso Boutique</span>
+          <SidebarMenuButton size="lg">
+            <img :src="flowers" alt="Impulso Boutique" class="h-8 w-auto shrink-0" />
+            <div class="flex flex-col leading-tight">
+              <span class="text-base font-semibold tracking-wide">IMPULSO</span>
+              <span class="text-muted-foreground text-[10px] tracking-[0.30em]">BOUTIQUE</span>
+            </div>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarHeader>
     <SidebarContent>
-      <SidebarGroup>
+      <SidebarGroup class="lg:pt-0">
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem v-for="item in visibleItems" :key="item.title">
