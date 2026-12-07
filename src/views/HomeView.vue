@@ -29,6 +29,7 @@ import { useCashStore } from '@/stores/cash'
 import { DASHBOARD_PERIOD_OPTIONS, formatCount } from '@/utils/analytics'
 import { formatCashAmount } from '@/utils/cash'
 import { LA_PAZ_TZ, formatDateTimeLaPaz, resolveLaPazDayRange } from '@/utils/date'
+import { formatCostCoverage } from '@/utils/reports'
 import { formatSaleAmount } from '@/utils/sales'
 
 const router = useRouter()
@@ -158,6 +159,22 @@ const inventoryRetailLabel = computed(() =>
 const inventoryUnitsLabel = computed(() =>
   inventory.value ? `${formatCount(inventory.value.units_in_stock ?? 0)} unidades en stock` : '—',
 )
+const inventoryProductsTotal = computed(() => Number(inventory.value?.products_total ?? 0))
+const inventoryProductsWithCost = computed(() =>
+  Math.max(inventoryProductsTotal.value - Number(inventory.value?.products_without_cost ?? 0), 0),
+)
+const inventoryCostLabel = computed(() => {
+  const value = inventory.value?.cost_value
+
+  return value === null || value === undefined ? '—' : formatSaleAmount(value)
+})
+const inventoryCostCoverageLabel = computed(() => {
+  if (!inventory.value) {
+    return ''
+  }
+
+  return formatCostCoverage(inventoryProductsWithCost.value, inventoryProductsTotal.value)
+})
 const inventoryCoverageLabel = computed(() => {
   if (!inventory.value) return '—'
 
@@ -438,6 +455,15 @@ onUnmounted(() => {
                   {{ inventoryCoverageLabel }}
                 </span>
               </div>
+              <div
+                class="border-border/60 mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-2 text-[11px]"
+              >
+                <span class="text-muted-foreground">Valor a costo</span>
+                <span class="font-medium tabular-nums">{{ inventoryCostLabel }}</span>
+              </div>
+              <p class="text-muted-foreground mt-0.5 text-[10px]">
+                {{ inventoryCostCoverageLabel }}
+              </p>
               <p class="text-muted-foreground mt-0.5 text-[10px]">
                 Según las ventas de los últimos 30 días
               </p>

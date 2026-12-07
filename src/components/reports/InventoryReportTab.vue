@@ -12,6 +12,7 @@ import { formatCount } from '@/utils/analytics'
 import { MAX_CSV_ROWS, exportCsv } from '@/utils/csv'
 import {
   buildReportFilename,
+  formatCostCoverage,
   getInventoryStatusMeta,
   resolveReportDateRange,
 } from '@/utils/reports'
@@ -43,8 +44,12 @@ const totals = computed(() =>
   ),
 )
 const retailLabel = computed(() => formatSaleAmount(totals.value.retail))
+const productsWithCost = computed(() => Math.max(rows.value.length - totals.value.missingCosts, 0))
 const costLabel = computed(() =>
-  totals.value.missingCosts === rows.value.length ? '—' : formatSaleAmount(totals.value.cost),
+  productsWithCost.value === 0 ? '—' : formatSaleAmount(totals.value.cost),
+)
+const costCoverageLabel = computed(() =>
+  formatCostCoverage(productsWithCost.value, rows.value.length),
 )
 const unitsLabel = computed(() => formatCount(totals.value.units))
 const productsLabel = computed(() => {
@@ -54,11 +59,6 @@ const productsLabel = computed(() => {
 })
 const exceedsLimit = computed(() => rows.value.length > MAX_CSV_ROWS)
 const limitMessage = `El resultado supera el máximo de ${formatCount(MAX_CSV_ROWS)} filas; reduce el período.`
-const missingCostsLabel = computed(() =>
-  totals.value.missingCosts > 0
-    ? `${formatCount(totals.value.missingCosts)} sin costo`
-    : 'Todos con costo cargado',
-)
 
 function load() {
   return reportsStore.fetchInventory(dateRange.value)
@@ -119,7 +119,7 @@ onMounted(load)
       <KpiCard
         label="Valor a costo"
         :value="isInitialLoading ? null : costLabel"
-        :hint="missingCostsLabel"
+        :hint="costCoverageLabel"
         :icon="Wallet"
         :is-loading="isInitialLoading"
       />

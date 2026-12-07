@@ -1,4 +1,4 @@
-import { formatPercent, formatTurnover } from '@/utils/analytics'
+import { formatCount, formatPercent, formatTurnover } from '@/utils/analytics'
 import { formatCurrency } from '@/utils/currency'
 import { laPazDateKey, resolveLaPazDateRange, resolveLaPazDayRange } from '@/utils/date'
 
@@ -97,4 +97,23 @@ export function getInventoryStatusMeta(status) {
 
 export function formatReportTurnover(value) {
   return formatTurnover(value)
+}
+
+export function formatCostCoverage(withCost, total) {
+  const covered = Number(withCost ?? 0)
+  const totalCount = Number(total ?? 0)
+
+  if (totalCount <= 0) {
+    return 'Sin productos para calcular'
+  }
+
+  if (covered <= 0) {
+    return 'Sin costos cargados'
+  }
+
+  if (covered >= totalCount) {
+    return 'Todos los productos tienen costo'
+  }
+
+  return `${formatCount(covered)} de ${formatCount(totalCount)} productos con costo`
 }

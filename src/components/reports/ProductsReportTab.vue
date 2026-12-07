@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { CircleDollarSign, TrendingUp } from '@lucide/vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import KpiCard from '@/components/analytics/KpiCard.vue'
 import ReportTable from '@/components/reports/ReportTable.vue'
 import ReportToolbar from '@/components/reports/ReportToolbar.vue'
 import {
@@ -25,6 +27,50 @@ const error = computed(() => reportsStore.errors.products)
 const isInitialLoading = computed(() => isLoading.value && rows.value.length === 0)
 const exceedsLimit = computed(() => rows.value.length > MAX_CSV_ROWS)
 const limitMessage = `El resultado supera el máximo de ${formatCount(MAX_CSV_ROWS)} filas; reduce el período.`
+
+const productsWithCost = computed(
+  () =>
+    rows.value.filter(
+      (row) => row.estimated_margin !== null && row.estimated_margin !== undefined,
+    ).length,
+)
+const productsWithoutCost = computed(() => rows.value.length - productsWithCost.value)
+const marginTotal = computed(() =>
+  rows.value.reduce((total, row) => {
+    if (row.estimated_margin === null || row.estimated_margin === undefined) {
+      return total
+    }
+
+    return total + Number(row.estimated_margin)
+  }, 0),
+)
+const marginLabel = computed(() =>
+  productsWithCost.value > 0 ? formatSaleAmount(marginTotal.value) : null,
+)
+const coverageValue = computed(() => {
+  if (rows.value.length === 0) {
+    return null
+  }
+
+  return `${formatCount(productsWithCost.value)} / ${formatCount(rows.value.length)}`
+})
+const coverageHint = computed(() => {
+  if (rows.value.length === 0) {
+    return ''
+  }
+
+  if (productsWithCost.value === 0) {
+    return 'Sin costos cargados'
+  }
+
+  if (productsWithoutCost.value === 0) {
+    return 'Todos los productos tienen costo'
+  }
+
+  const missing = productsWithoutCost.value
+
+  return `${formatCount(missing)} ${missing === 1 ? 'producto sin costo' : 'productos sin costo'}`
+})
 
 const categorySummary = computed(() => {
   const groups = new Map()
@@ -104,6 +150,23 @@ onMounted(load)
     />
 
     <p v-if="exceedsLimit" class="text-xs text-amber-500">{{ limitMessage }}</p>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <KpiCard
+        label="Margen estimado"
+        :value="isInitialLoading ? null : marginLabel"
+        hint="Sobre ventas netas del período · costo actual"
+        :icon="TrendingUp"
+        :is-loading="isInitialLoading"
+      />
+      <KpiCard
+        label="Cobertura de costos"
+        :value="isInitialLoading ? null : coverageValue"
+        :hint="coverageHint"
+        :icon="CircleDollarSign"
+        :is-loading="isInitialLoading"
+      />
+    </div>
 
     <Card v-if="categorySummary.length > 0" class="gap-3 rounded-md p-0 shadow-sm">
       <CardHeader class="px-4 pt-4">

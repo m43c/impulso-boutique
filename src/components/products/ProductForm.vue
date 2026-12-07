@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select'
 import ProductImageUploader from '@/components/products/ProductImageUploader.vue'
 import CreatableCombobox from '@/components/common/CreatableCombobox.vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 const NO_SUPPLIER = '__none__'
 
@@ -41,6 +42,9 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel'])
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
+const { can } = usePermissions()
+
+const canViewCost = computed(() => can('products:view-cost'))
 
 const currentMode = computed(() => {
   if (props.mode) {
@@ -112,6 +116,14 @@ const formSchema = computed(() =>
         })
         .positive('El precio debe ser mayor a 0')
         .refine((value) => Math.abs(value - Number(value.toFixed(2))) < 1e-9, 'Máximo 2 decimales'),
+      cost: z
+        .number({
+          invalid_type_error: 'Ingresa un costo válido',
+        })
+        .min(0, 'El costo no puede ser negativo')
+        .refine((value) => Math.abs(value - Number(value.toFixed(2))) < 1e-9, 'Máximo 2 decimales')
+        .nullable()
+        .default(null),
       minStock: z
         .number({
           required_error: 'Ingresa el stock mínimo',
@@ -136,6 +148,7 @@ const { handleSubmit, isSubmitting, resetForm } = useForm({
     color: '',
     size: '',
     price: null,
+    cost: null,
     minStock: 0,
     supplierId: null,
     isActive: true,
@@ -154,6 +167,10 @@ function populateForm(product) {
           color: product.color ?? '',
           size: product.size ?? '',
           price: Number(product.price),
+          cost:
+            currentMode.value === 'variant' || product.cost === null || product.cost === undefined
+              ? null
+              : Number(product.cost),
           minStock: product.min_stock,
           supplierId: product.supplier_id ?? null,
           isActive: product.is_active ?? true,
@@ -167,6 +184,7 @@ function populateForm(product) {
           color: '',
           size: '',
           price: null,
+          cost: null,
           minStock: 0,
           supplierId: null,
           isActive: true,
@@ -395,6 +413,35 @@ const submitLabel = computed(() => {
           </Field>
         </VeeField>
       </div>
+      <!-- Cost -->
+      <VeeField v-if="canViewCost" v-slot="{ value, setValue, handleBlur, errors }" name="cost">
+        <Field :data-invalid="!!errors.length">
+          <FieldLabel for="cost" class="lg:text-xs">Costo (opcional)</FieldLabel>
+          <NumberField
+            :model-value="value"
+            :min="0"
+            :step="0.01"
+            :format-options="{ maximumFractionDigits: 2 }"
+            @update:model-value="setValue"
+          >
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput
+                id="cost"
+                placeholder="0.00"
+                class="text-xs!"
+                :aria-invalid="!!errors.length"
+                @blur="handleBlur"
+              />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+          <p class="text-muted-foreground text-[11px]">
+            Se usa para estimar el margen. Déjalo vacío para quitarlo.
+          </p>
+          <FieldError v-if="errors.length" :errors="[errors[0]]" class="lg:text-xs" />
+        </Field>
+      </VeeField>
       <!-- Supplier -->
       <div>
         <VeeField v-slot="{ value, handleChange, errors }" name="supplierId">
