@@ -71,6 +71,34 @@ export function formatPercent(value) {
   return `${number.toLocaleString('es-BO', { maximumFractionDigits: 1 })} %`
 }
 
+export function formatCoverageDays(value) {
+  const days = Number(value)
+
+  if (value === null || value === undefined || !Number.isFinite(days)) {
+    return '—'
+  }
+
+  return `${formatCount(days)} d`
+}
+
+export function formatDaysSinceLastSale(value) {
+  if (value === null || value === undefined) {
+    return 'Nunca vendido'
+  }
+
+  const days = Number(value)
+
+  if (!Number.isFinite(days) || days < 0) {
+    return 'Nunca vendido'
+  }
+
+  if (days === 0) {
+    return 'Hoy'
+  }
+
+  return `${formatCount(days)} d`
+}
+
 export function formatDayLabel(value) {
   if (!value) {
     return ''

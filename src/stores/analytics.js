@@ -3,7 +3,15 @@ import { defineStore } from 'pinia'
 import { supabase } from '@/lib/supabase'
 import { getAnalyticsErrorMessage } from '@/utils/analytics'
 
-const SECTION_KEYS = ['kpis', 'salesByDay', 'salesByMethod', 'topProducts', 'inventoryValue']
+const SECTION_KEYS = [
+  'kpis',
+  'salesByDay',
+  'salesByMethod',
+  'topProducts',
+  'inventoryValue',
+  'staleProducts',
+  'restockSuggestions',
+]
 
 export const useAnalyticsStore = defineStore('analytics', () => {
   const kpis = ref(null)
@@ -11,10 +19,10 @@ export const useAnalyticsStore = defineStore('analytics', () => {
   const salesByMethod = ref([])
   const topProducts = ref([])
   const inventoryValue = ref(null)
+  const staleProducts = ref([])
+  const restockSuggestions = ref([])
 
-  const isLoading = reactive(
-    Object.fromEntries(SECTION_KEYS.map((key) => [key, false])),
-  )
+  const isLoading = reactive(Object.fromEntries(SECTION_KEYS.map((key) => [key, false])))
   const errors = reactive(Object.fromEntries(SECTION_KEYS.map((key) => [key, null])))
   const requestIds = Object.fromEntries(SECTION_KEYS.map((key) => [key, 0]))
 
@@ -45,10 +53,7 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     } catch (error) {
       if (requestId === requestIds[key]) {
         console.error(`Error al cargar analytics (${key}):`, error)
-        errors[key] = getAnalyticsErrorMessage(
-          error,
-          'No se pudo cargar la información',
-        )
+        errors[key] = getAnalyticsErrorMessage(error, 'No se pudo cargar la información')
       }
 
       return null
@@ -164,12 +169,56 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     return inventoryValue.value
   }
 
+  async function fetchStaleProducts({ limit = 50 } = {}) {
+    const result = await runSection('staleProducts', async () => {
+      const { data, error } = await supabase.rpc('get_inventory_suggestions', {
+        p_kind: 'stale',
+        p_limit: limit,
+      })
+
+      if (error) {
+        throw error
+      }
+
+      return Array.isArray(data) ? data : []
+    })
+
+    if (result !== null) {
+      staleProducts.value = result
+    }
+
+    return staleProducts.value
+  }
+
+  async function fetchRestockSuggestions({ limit = 50 } = {}) {
+    const result = await runSection('restockSuggestions', async () => {
+      const { data, error } = await supabase.rpc('get_inventory_suggestions', {
+        p_kind: 'restock',
+        p_limit: limit,
+      })
+
+      if (error) {
+        throw error
+      }
+
+      return Array.isArray(data) ? data : []
+    })
+
+    if (result !== null) {
+      restockSuggestions.value = result
+    }
+
+    return restockSuggestions.value
+  }
+
   function clear() {
     kpis.value = null
     salesByDay.value = []
     salesByMethod.value = []
     topProducts.value = []
     inventoryValue.value = null
+    staleProducts.value = []
+    restockSuggestions.value = []
 
     for (const key of SECTION_KEYS) {
       isLoading[key] = false
@@ -184,6 +233,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     salesByMethod,
     topProducts,
     inventoryValue,
+    staleProducts,
+    restockSuggestions,
     isLoading,
     errors,
     isLoadingAny,
@@ -192,6 +243,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     fetchSalesByMethod,
     fetchTopProducts,
     fetchInventoryValue,
+    fetchStaleProducts,
+    fetchRestockSuggestions,
     clear,
   }
 })

@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import AttentionAlerts from '@/components/analytics/AttentionAlerts.vue'
 import KpiCard from '@/components/analytics/KpiCard.vue'
 import RangeToggle from '@/components/analytics/RangeToggle.vue'
+import RestockSuggestionsCard from '@/components/analytics/RestockSuggestionsCard.vue'
 import SalesByDayChart from '@/components/analytics/SalesByDayChart.vue'
 import SalesByMethodChart from '@/components/analytics/SalesByMethodChart.vue'
 import TopProductsCard from '@/components/analytics/TopProductsCard.vue'
@@ -42,7 +43,10 @@ const canViewTopProducts = computed(() => can('dashboard:view-top-products'))
 const canViewInventory = computed(() => can('dashboard:view-inventory-insights'))
 const canViewCash = computed(() => can('cash:view'))
 const canViewAlerts = computed(
-  () => can('dashboard:view-low-stock-alerts') || can('returns:review'),
+  () =>
+    can('dashboard:view-low-stock-alerts') ||
+    can('returns:review') ||
+    can('dashboard:view-inventory-insights'),
 )
 
 const isAdmin = computed(() => authStore.role === 'admin')
@@ -69,6 +73,28 @@ const periodLabel = computed(() => {
 })
 const chartRangeLabel = computed(() => `Últimos ${chartDays.value} días`)
 const topRangeLabel = computed(() => chartRangeLabel.value)
+const bottomGridClass = computed(() => {
+  if (isCashier.value) {
+    return 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'
+  }
+
+  if (canViewInventory.value) {
+    return 'xl:grid-cols-2'
+  }
+
+  return ''
+})
+const bottomSectionTitle = computed(() => {
+  if (isCashier.value) {
+    return 'Productos y atajos'
+  }
+
+  if (canViewInventory.value) {
+    return 'Productos y reposición'
+  }
+
+  return 'Productos'
+})
 const pageSubtitle = computed(() => {
   if (isAdmin.value) {
     return 'Resumen operativo del negocio'
@@ -240,6 +266,8 @@ async function loadDashboard({ includeAlerts = true } = {}) {
 
   if (canViewInventory.value) {
     tasks.push(analyticsStore.fetchInventoryValue({ days: 30 }))
+    tasks.push(analyticsStore.fetchStaleProducts())
+    tasks.push(analyticsStore.fetchRestockSuggestions())
   }
 
   if (canViewTopProducts.value) {
@@ -424,7 +452,12 @@ onUnmounted(() => {
     <!-- Needs attention -->
     <section v-if="canViewAlerts" class="flex flex-col gap-2">
       <h2 class="text-muted-foreground text-xs font-medium tracking-wide">Requiere atención</h2>
-      <AttentionAlerts ref="attentionAlertsRef" />
+      <AttentionAlerts
+        ref="attentionAlertsRef"
+        :stale-products="analyticsStore.staleProducts"
+        :is-loading-stale="analyticsStore.isLoading.staleProducts"
+        :error-stale="analyticsStore.errors.staleProducts"
+      />
     </section>
     <!-- Charts -->
     <section v-if="canViewCharts" class="flex flex-col gap-2">
@@ -444,20 +477,26 @@ onUnmounted(() => {
         />
       </div>
     </section>
-    <!-- Top + Shortcuts -->
-    <section v-if="canViewTopProducts" class="flex flex-col gap-2">
+    <!-- Top + Restock + Shortcuts -->
+    <section
+      v-if="canViewTopProducts || canViewInventory"
+      class="flex flex-col gap-2"
+    >
       <h2 class="text-muted-foreground text-xs font-medium tracking-wide">
-        {{ isCashier ? 'Productos y atajos' : 'Productos' }}
+        {{ bottomSectionTitle }}
       </h2>
-      <div
-        class="grid grid-cols-1 gap-3"
-        :class="isCashier ? 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''"
-      >
+      <div class="grid grid-cols-1 gap-3" :class="bottomGridClass">
         <TopProductsCard
           :products="analyticsStore.topProducts"
           :is-loading="analyticsStore.isLoading.topProducts"
           :error="analyticsStore.errors.topProducts"
           :range-label="topRangeLabel"
+        />
+        <RestockSuggestionsCard
+          v-if="canViewInventory"
+          :products="analyticsStore.restockSuggestions"
+          :is-loading="analyticsStore.isLoading.restockSuggestions"
+          :error="analyticsStore.errors.restockSuggestions"
         />
         <Card v-if="isCashier" class="gap-3 rounded-md p-0 shadow-sm">
           <CardHeader class="px-4 pt-4">

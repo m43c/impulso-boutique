@@ -9,8 +9,15 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import StaleProductsCard from '@/components/analytics/StaleProductsCard.vue'
 import { usePermissions } from '@/composables/usePermissions'
 import { formatReturnReason, formatReturnType } from '@/utils/returns'
+
+const props = defineProps({
+  staleProducts: { type: Array, default: () => [] },
+  isLoadingStale: { type: Boolean, default: false },
+  errorStale: { type: String, default: null },
+})
 
 const router = useRouter()
 const alertsStore = useAlertsStore()
@@ -19,7 +26,10 @@ const { can } = usePermissions()
 
 const canViewLowStock = computed(() => can('dashboard:view-low-stock-alerts'))
 const canViewReturned = computed(() => can('returns:review'))
-const canViewAlerts = computed(() => canViewLowStock.value || canViewReturned.value)
+const canViewStale = computed(() => can('dashboard:view-inventory-insights'))
+const canViewAlerts = computed(
+  () => canViewLowStock.value || canViewReturned.value || canViewStale.value,
+)
 
 const MAX_ROWS = 3
 
@@ -164,14 +174,14 @@ defineExpose({ refresh })
 </script>
 
 <template>
-  <div v-if="canViewAlerts" class="flex flex-wrap items-start gap-4">
+  <div v-if="canViewAlerts" class="flex flex-wrap items-start gap-4 lg:flex-nowrap">
     <TooltipProvider :delay-duration="200">
       <!-- Low stock -->
       <template v-if="canViewLowStock">
         <!-- Skeleton -->
         <Card
           v-if="alertsStore.isLoading"
-          class="border-border/50 w-full max-w-md gap-3 rounded-md p-0 shadow-sm lg:max-w-xs"
+          class="border-border/50 w-full max-w-md gap-3 rounded-md p-0 shadow-sm lg:max-w-none lg:min-w-0 lg:flex-1"
         >
           <CardHeader class="gap-0 px-4 pt-4">
             <CardTitle class="flex items-center justify-between gap-2">
@@ -193,7 +203,7 @@ defineExpose({ refresh })
         <!-- Info -->
         <Card
           v-else-if="alertsStore.lowStockCount > 0"
-          class="w-full max-w-md gap-3 rounded-md border-amber-500/20 p-0 shadow-sm lg:max-w-xs"
+          class="w-full max-w-md gap-3 rounded-md border-amber-500/20 p-0 shadow-sm lg:max-w-none lg:min-w-0 lg:flex-1"
         >
           <CardHeader class="gap-0 px-4 pt-4">
             <CardTitle class="flex items-start justify-between">
@@ -281,7 +291,10 @@ defineExpose({ refresh })
             </Button>
           </CardContent>
         </Card>
-        <Card v-else class="w-full max-w-md rounded-md p-0 shadow-sm lg:max-w-sm">
+        <Card
+          v-else
+          class="w-full max-w-md rounded-md p-0 shadow-sm lg:max-w-none lg:min-w-0 lg:flex-1"
+        >
           <CardContent class="flex items-start gap-1.5 p-4">
             <CheckCircle2 class="h-4 w-4" />
             <p class="text-xs font-medium">Todo el inventario está en niveles óptimos</p>
@@ -293,7 +306,7 @@ defineExpose({ refresh })
         <!-- Skeleton -->
         <Card
           v-if="alertsStore.returnedCount === null && alertsStore.isLoadingReturned"
-          class="border-border/50 w-full max-w-md gap-3 rounded-md p-0 shadow-sm lg:max-w-xs"
+          class="border-border/50 w-full max-w-md gap-3 rounded-md p-0 shadow-sm lg:max-w-none lg:min-w-0 lg:flex-1"
         >
           <CardHeader class="px-4 pt-4">
             <CardTitle class="flex items-center justify-between gap-2">
@@ -315,7 +328,7 @@ defineExpose({ refresh })
         <!-- Info -->
         <Card
           v-else-if="alertsStore.returnedCount > 0"
-          class="w-full max-w-md gap-3 rounded-md border-amber-500/20 p-0 shadow-sm lg:max-w-xs"
+          class="w-full max-w-md gap-3 rounded-md border-amber-500/20 p-0 shadow-sm lg:max-w-none lg:min-w-0 lg:flex-1"
         >
           <CardHeader class="gap-0 px-4 pt-4">
             <CardTitle class="flex items-start justify-between">
@@ -415,7 +428,7 @@ defineExpose({ refresh })
         <!-- No returns -->
         <Card
           v-else-if="alertsStore.returnedCount === 0"
-          class="w-full max-w-md rounded-md p-0 shadow-sm lg:max-w-xs"
+          class="w-full max-w-md rounded-md p-0 shadow-sm lg:max-w-none lg:min-w-0 lg:flex-1"
         >
           <CardContent class="flex items-start gap-1.5 p-4">
             <CheckCircle2 class="h-4 w-4" />
@@ -423,6 +436,13 @@ defineExpose({ refresh })
           </CardContent>
         </Card>
       </template>
+      <!-- Stale products -->
+      <StaleProductsCard
+        v-if="canViewStale"
+        :products="props.staleProducts"
+        :is-loading="props.isLoadingStale"
+        :error="props.errorStale"
+      />
     </TooltipProvider>
   </div>
 </template>
