@@ -174,7 +174,7 @@ defineExpose({ refresh })
 </script>
 
 <template>
-  <div v-if="canViewAlerts" class="flex flex-wrap items-start gap-4 lg:flex-nowrap">
+  <div v-if="canViewAlerts" class="flex min-w-0 flex-wrap items-start gap-4 lg:flex-nowrap">
     <TooltipProvider :delay-duration="200">
       <!-- Low stock -->
       <template v-if="canViewLowStock">
@@ -216,7 +216,7 @@ defineExpose({ refresh })
                   <button type="button" class="shrink-0 cursor-default">
                     <Badge
                       variant="outline"
-                      class="h-5 w-5 rounded-full border-amber-500/30 pb-1 text-[11px] text-amber-500"
+                      class="h-5.5 w-5.5 rounded-full border-amber-500/30 text-xs text-amber-500"
                     >
                       {{ alertsStore.lowStockCount }}
                     </Badge>
@@ -341,7 +341,7 @@ defineExpose({ refresh })
                   <button type="button" class="shrink-0 cursor-default">
                     <Badge
                       variant="outline"
-                      class="h-5 w-5 rounded-full border-amber-500/30 pb-1 text-[11px] text-amber-500"
+                      class="h-5.5 w-5.5 rounded-full border-amber-500/30 text-xs text-amber-500"
                     >
                       {{ alertsStore.returnedCount }}
                     </Badge>

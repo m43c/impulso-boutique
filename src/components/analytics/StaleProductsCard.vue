@@ -35,7 +35,7 @@ const remaining = computed(() => props.products.length - MAX_ROWS)
         <Badge
           v-if="props.products.length > 0"
           variant="outline"
-          class="h-5 min-w-5 rounded-full border-amber-500/30 px-1.5 text-[11px] text-amber-500"
+          class="h-5.5 w-5.5 rounded-full border-amber-500/30 text-xs text-amber-500"
         >
           {{ props.products.length }}
         </Badge>

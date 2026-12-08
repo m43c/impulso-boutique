@@ -326,7 +326,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
     <!-- Header -->
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div class="flex items-center gap-3">
@@ -504,10 +504,7 @@ onUnmounted(() => {
       </div>
     </section>
     <!-- Top + Restock + Shortcuts -->
-    <section
-      v-if="canViewTopProducts || canViewInventory"
-      class="flex flex-col gap-2"
-    >
+    <section v-if="canViewTopProducts || canViewInventory" class="flex flex-col gap-2">
       <h2 class="text-muted-foreground text-xs font-medium tracking-wide">
         {{ bottomSectionTitle }}
       </h2>
