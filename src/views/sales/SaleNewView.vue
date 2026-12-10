@@ -24,8 +24,7 @@ import {
 } from '@/components/ui/drawer'
 import SaleItemsList from '@/components/sales/SaleItemsList.vue'
 import SaleQrScannerModal from '@/components/sales/SaleQrScannerModal.vue'
-import { formatCurrency } from '@/utils/currency'
-import { formatPaymentMethod, shortId } from '@/utils/sales'
+import { formatPaymentMethod, formatSaleAmount, shortId } from '@/utils/sales'
 
 const router = useRouter()
 const saleStore = useSaleStore()
@@ -248,7 +247,7 @@ onBeforeUnmount(() => {
       <template v-else>
         <div class="flex flex-col rounded-lg border md:min-h-0 md:overflow-hidden">
           <div class="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
-            <p class="font-medium text-[13px] lg:text-xs">
+            <p class="text-[13px] font-medium lg:text-xs">
               Venta en curso · {{ saleStore.count }} {{ itemLabel }}
             </p>
             <Button variant="outline" size="sm" class="lg:text-xs" @click="handleClear">
@@ -268,7 +267,7 @@ onBeforeUnmount(() => {
         <div class="hidden shrink-0 flex-col gap-3 md:flex">
           <div class="flex items-center justify-between">
             <span class="text-sm">Total referencial</span>
-            <span class="text-base font-semibold">{{ formatCurrency(saleStore.total) }}</span>
+            <span class="text-base font-semibold">{{ formatSaleAmount(saleStore.total) }}</span>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
@@ -305,7 +304,7 @@ onBeforeUnmount(() => {
   >
     <div class="flex items-center justify-between">
       <span class="text-lg">Total referencial</span>
-      <span class="text-lg font-semibold">{{ formatCurrency(saleStore.total) }}</span>
+      <span class="text-lg font-semibold">{{ formatSaleAmount(saleStore.total) }}</span>
     </div>
     <div class="flex items-center justify-between gap-2">
       <span>Método de pago</span>
@@ -347,7 +346,7 @@ onBeforeUnmount(() => {
             {{ saleStore.lastSale?.itemsCount === 1 ? 'unidad' : 'unidades' }}
           </p>
           <p class="mt-1 text-xs font-medium">
-            {{ formatCurrency(saleStore.lastSale?.totalAmount) }} ·
+            {{ formatSaleAmount(saleStore.lastSale?.totalAmount) }} ·
             {{ formatPaymentMethod(saleStore.lastSale?.paymentMethod) }}
           </p>
         </div>
@@ -380,7 +379,7 @@ onBeforeUnmount(() => {
             {{ saleStore.lastSale?.itemsCount === 1 ? 'unidad' : 'unidades' }}
           </p>
           <p class="mt-1 text-sm font-medium">
-            {{ formatCurrency(saleStore.lastSale?.totalAmount) }} ·
+            {{ formatSaleAmount(saleStore.lastSale?.totalAmount) }} ·
             {{ formatPaymentMethod(saleStore.lastSale?.paymentMethod) }}
           </p>
         </div>

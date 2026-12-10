@@ -12,8 +12,7 @@ import {
 } from '@/components/ui/table'
 import ProductImage from '@/components/products/ProductImage.vue'
 import { IMAGE_SIZES } from '@/services/cloudinary'
-import { formatCurrency } from '@/utils/currency'
-import { shortId } from '@/utils/sales'
+import { formatSaleAmount, shortId } from '@/utils/sales'
 
 defineProps({
   items: { type: Array, default: () => [] },
@@ -67,7 +66,7 @@ function variantLabel(item) {
         >
           {{ shortId(item.id) }}
         </TableCell>
-        <TableCell class="border-b text-right text-xs">{{ formatCurrency(item.price) }}</TableCell>
+        <TableCell class="border-b text-right text-xs">{{ formatSaleAmount(item.price) }}</TableCell>
         <TableCell class="border-b text-right">
           <Button
             variant="ghost"
@@ -109,7 +108,7 @@ function variantLabel(item) {
           >
             {{ shortId(item.id) }}
           </span>
-          <span class="text-sm font-medium">{{ formatCurrency(item.price) }}</span>
+          <span class="text-sm font-medium">{{ formatSaleAmount(item.price) }}</span>
         </div>
       </div>
       <Button
