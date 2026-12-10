@@ -117,7 +117,7 @@ export const productsReportColumns = [
   },
   {
     key: 'estimated_margin',
-    header: 'Margen',
+    header: 'Margen estimado',
     align: 'right',
     format: (value) => formatReportMargin(value),
   },

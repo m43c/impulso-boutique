@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
           <Tag class="text-muted-foreground size-6" />
         </div>
         <div>
-          <p class="text-sm font-medium">Venta en curso</p>
+          <p class="text-[13px] font-medium">Venta en curso</p>
           <p class="text-muted-foreground text-xs">
             Escanea la primera unidad o escribe su código para empezar
           </p>
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
       <template v-else>
         <div class="flex flex-col rounded-lg border md:min-h-0 md:overflow-hidden">
           <div class="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
-            <p class="font-medium text-sm lg:text-xs">
+            <p class="font-medium text-[13px] lg:text-xs">
               Venta en curso · {{ saleStore.count }} {{ itemLabel }}
             </p>
             <Button variant="outline" size="sm" class="lg:text-xs" @click="handleClear">
