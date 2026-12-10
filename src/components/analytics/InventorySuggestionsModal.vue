@@ -35,7 +35,6 @@ const openModel = computed({
   set: (value) => emit('update:open', value),
 })
 
-// Mobile: < 640px (mismo punto de quiebre `sm` que usa el Dialog)
 const isMobile = ref(false)
 let mediaQuery = null
 
@@ -57,8 +56,8 @@ const isStale = computed(() => props.kind === 'stale')
 const title = computed(() => (isStale.value ? 'Productos sin movimiento' : 'Reposición sugerida'))
 const description = computed(() =>
   isStale.value
-    ? 'Sin ventas en los últimos 30 días. Incluye los productos nunca vendidos.'
-    : 'Según las ventas de los últimos 30 días y un ciclo de compra de 7 días más 3 de colchón.',
+    ? 'Sin ventas en los últimos 30 días.'
+    : 'Según las ventas de los últimos 30 días y un ciclo de compra de 7 días más 3 días de margen de seguridad.',
 )
 </script>
 

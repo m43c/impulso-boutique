@@ -83,13 +83,13 @@ export function formatCoverageDays(value) {
 
 export function formatDaysSinceLastSale(value) {
   if (value === null || value === undefined) {
-    return 'Nunca vendido'
+    return 'Sin venta'
   }
 
   const days = Number(value)
 
   if (!Number.isFinite(days) || days < 0) {
-    return 'Nunca vendido'
+    return 'Sin venta'
   }
 
   if (days === 0) {

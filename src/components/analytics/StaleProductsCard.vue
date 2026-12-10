@@ -15,7 +15,7 @@ const props = defineProps({
   error: { type: String, default: null },
 })
 
-const MAX_ROWS = 5
+const MAX_ROWS = 3
 
 const isDialogOpen = ref(false)
 const visibleProducts = computed(() => props.products.slice(0, MAX_ROWS))

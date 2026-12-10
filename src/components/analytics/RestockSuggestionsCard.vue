@@ -30,7 +30,9 @@ const remaining = computed(() => props.products.length - MAX_ROWS)
           <PackageCheck class="h-4 w-4" />
           Reposición sugerida
         </CardTitle>
-        <p class="text-muted-foreground mt-1.5 text-[11px]">Compras cada 7 días · 3 de colchón</p>
+        <p class="text-muted-foreground mt-1.5 text-[11px]">
+          Compras cada 7 días · +3 días de margen de seguridad
+        </p>
       </div>
       <Loader2
         v-if="props.isLoading && props.products.length > 0"
