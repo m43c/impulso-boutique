@@ -189,7 +189,6 @@ const isInventoryCoverageLow = computed(() => {
 
   return days !== null && days !== undefined && days < 10
 })
-
 const isBusy = computed(
   () => isRefreshing.value || analyticsStore.isLoadingAny || cashStore.isLoadingSummary,
 )
@@ -203,6 +202,11 @@ const lastUpdatedLabel = computed(() => {
     timeZone: LA_PAZ_TZ,
   })}`
 })
+const isCostComplete = computed(
+  () =>
+    inventoryProductsTotal.value > 0 &&
+    inventoryProductsWithCost.value >= inventoryProductsTotal.value,
+)
 
 function getRangeParams(range) {
   return {
@@ -408,14 +412,17 @@ onUnmounted(() => {
               <Banknote class="h-5 w-5" />
             </div>
           </CardHeader>
-          <CardContent class="mt-auto px-4 pb-4">
+          <CardContent class="flex flex-1 flex-col px-4 pb-4">
+            <!-- Skeleton -->
             <div v-if="cashStore.isLoadingSummary && !cashSummary" class="space-y-3">
               <Skeleton class="h-8 w-36" />
               <Skeleton class="h-3 w-44" />
             </div>
             <template v-else>
               <p class="text-2xl font-semibold tracking-tight">{{ expectedCashLabel }}</p>
-              <p class="text-muted-foreground mt-1 text-[11px]">Desde el último cierre</p>
+              <p class="text-muted-foreground mt-4 text-[11px] md:mt-auto">
+                Desde el último cierre
+              </p>
               <p class="text-muted-foreground mt-0.5 text-[10px]">{{ lastClosingLabel }}</p>
             </template>
             <p v-if="cashError" class="text-destructive mt-2 text-xs">{{ cashError }}</p>
@@ -426,9 +433,7 @@ onUnmounted(() => {
           <CardHeader class="flex flex-row items-start justify-between px-4 pt-4">
             <div class="min-w-0">
               <CardTitle class="text-xs">Inventario</CardTitle>
-              <p class="text-muted-foreground mt-1 text-[11px]">
-                Valor del inventario a precio de venta
-              </p>
+              <p class="text-muted-foreground mt-1 text-[11px]">Valor a precio de venta</p>
             </div>
             <div
               class="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
@@ -437,12 +442,13 @@ onUnmounted(() => {
             </div>
           </CardHeader>
           <CardContent class="mt-auto px-4 pb-4">
+            <!-- Skeleton -->
             <div v-if="analyticsStore.isLoading.inventoryValue && !inventory" class="space-y-3">
               <Skeleton class="h-8 w-36" />
               <Skeleton class="h-3 w-44" />
             </div>
             <template v-else>
-              <p class="mt-1 text-2xl font-semibold tracking-tight">{{ inventoryRetailLabel }}</p>
+              <p class="text-2xl font-semibold tracking-tight">{{ inventoryRetailLabel }}</p>
               <div
                 class="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px]"
               >
@@ -451,21 +457,23 @@ onUnmounted(() => {
                   {{ inventoryUnitsLabel }}
                 </span>
                 <span aria-hidden="true" class="bg-border h-3 w-px"></span>
-                <span :class="{ 'text-amber-500': isInventoryCoverageLow }">
+                <span
+                  :class="{ 'text-amber-500': isInventoryCoverageLow }"
+                  title="Calculado con las ventas de los últimos 30 días"
+                >
                   {{ inventoryCoverageLabel }}
                 </span>
               </div>
               <div
                 class="border-border/60 mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-2 text-[11px]"
               >
-                <span class="text-muted-foreground">Valor a costo</span>
+                <span class="text-muted-foreground">
+                  {{ isCostComplete ? 'Valor a costo' : 'Costo registrado' }}
+                </span>
                 <span class="font-medium tabular-nums">{{ inventoryCostLabel }}</span>
               </div>
-              <p class="text-muted-foreground mt-0.5 text-[10px]">
+              <p v-if="!isCostComplete" class="text-muted-foreground mt-0.5 text-[10px]">
                 {{ inventoryCostCoverageLabel }}
-              </p>
-              <p class="text-muted-foreground mt-0.5 text-[10px]">
-                Según las ventas de los últimos 30 días
               </p>
             </template>
             <p v-if="analyticsStore.errors.inventoryValue" class="text-destructive mt-2 text-xs">
