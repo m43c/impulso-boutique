@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
   <Dialog v-if="isDesktop" v-model:open="openModel">
     <DialogContent class="pt-4 sm:max-w-sm">
       <DialogHeader class="gap-0.5">
-        <DialogTitle class="text-sm">Escanear unidad</DialogTitle>
+        <DialogTitle class="text-[13px]">Escanear unidad</DialogTitle>
         <DialogDescription class="text-xs">
           Apunta la cámara a la etiqueta de la unidad
         </DialogDescription>
