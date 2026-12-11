@@ -114,6 +114,17 @@ function toDate(value) {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+export function resolveLaPazDayRange(days, now = new Date()) {
+  const reference = toDate(now) ?? new Date()
+  const requestedDays = Number(days)
+  const dayCount = Number.isFinite(requestedDays) ? Math.max(1, Math.floor(requestedDays)) : 1
+
+  const { from: todayStart, to } = laPazDayBounds(reference)
+  const from = new Date(todayStart.getTime() - (dayCount - 1) * DAY_MS)
+
+  return { from, to }
+}
+
 export function resolveLaPazDateRange(dateRange, now = new Date()) {
   const preset = dateRange?.preset ?? '24h'
   const reference = toDate(now) ?? new Date()

@@ -120,6 +120,9 @@ onBeforeUnmount(() => {
 async function handleSubmit(formData) {
   const mode = formMode.value
   formError.value = null
+  let productId = null
+  let successMessage = ''
+  let successOptions = undefined
 
   try {
     const payload = {
@@ -136,30 +139,28 @@ async function handleSubmit(formData) {
     }
 
     if (mode === 'edit') {
-      await productsStore.updateProduct({ ...payload, id: formProduct.value.id }, formData.image)
-      toast.success('Producto actualizado correctamente')
+      productId = formProduct.value.id
+      await productsStore.updateProduct({ ...payload, id: productId }, formData.image)
+      successMessage = 'Producto actualizado correctamente'
     } else if (mode === 'variant') {
       const imagePublicId = formData.image ? null : (formProduct.value?.image_public_id ?? null)
-      const newId = await productsStore.createProductVariant(
+
+      productId = await productsStore.createProductVariant(
         formProduct.value.id,
         payload,
         formData.image,
         imagePublicId,
       )
 
-      toast.success('Variante creada', {
-        action: { label: 'Ver producto', onClick: () => router.push('/products/' + newId) },
-      })
+      successMessage = 'Variante creada'
+      successOptions = {
+        action: { label: 'Ver producto', onClick: () => router.push('/products/' + productId) },
+      }
     } else {
-      await productsStore.createProduct(payload, formData.image)
-      toast.success('Producto creado correctamente')
+      const createdProduct = await productsStore.createProduct(payload, formData.image)
+      productId = createdProduct?.id ?? null
+      successMessage = 'Producto creado correctamente'
     }
-
-    loadProducts()
-
-    isSheetOpen.value = false
-    formMode.value = 'create'
-    formProduct.value = null
   } catch (error) {
     console.error('Error al guardar el producto:', error)
     formError.value = getProductErrorMessage(
@@ -170,7 +171,39 @@ async function handleSubmit(formData) {
           ? 'No se pudo crear la variante'
           : 'No se pudo crear el producto',
     )
+    return
   }
+
+  let costError = null
+
+  if (can('products:view-cost') && productId) {
+    const shouldSaveCost =
+      mode === 'edit' || (formData.cost !== null && formData.cost !== undefined)
+
+    if (shouldSaveCost) {
+      try {
+        await productsStore.saveProductCost(productId, formData.cost ?? null)
+      } catch (error) {
+        console.error('Error al guardar el costo del producto:', error)
+        costError = error
+      }
+    }
+  }
+
+  if (costError) {
+    toast.warning(
+      getProductErrorMessage(costError, 'Producto guardado, pero no se pudo guardar el costo'),
+      successOptions,
+    )
+  } else if (successMessage) {
+    toast.success(successMessage, successOptions)
+  }
+
+  loadProducts()
+
+  isSheetOpen.value = false
+  formMode.value = 'create'
+  formProduct.value = null
 }
 
 function handleCancel() {
@@ -266,7 +299,9 @@ async function handleToggleStatus(product) {
         <ProductForm
           :product="formProduct"
           :mode="formMode"
-          :is-loading="productsStore.isCreating || productsStore.isUpdating"
+          :is-loading="
+            productsStore.isCreating || productsStore.isUpdating || productsStore.isSavingCost
+          "
           :error-message="formError"
           :options="productsStore.options"
           :suppliers="suppliersStore.suppliers"
@@ -291,7 +326,9 @@ async function handleToggleStatus(product) {
           class="min-h-0 flex-1 px-5 pb-4"
           :product="formProduct"
           :mode="formMode"
-          :is-loAgregar="productsStore.isCreating || productsStore.isUpdating"
+          :is-loading="
+            productsStore.isCreating || productsStore.isUpdating || productsStore.isSavingCost
+          "
           :error-message="formError"
           :options="productsStore.options"
           :suppliers="suppliersStore.suppliers"

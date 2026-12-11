@@ -104,6 +104,13 @@ const router = createRouter({
           component: () => import('@/views/CashView.vue'),
           meta: { title: 'Caja', permissions: ['cash:view'] },
         },
+        // Reports routes
+        {
+          path: 'reports',
+          name: 'reports',
+          component: () => import('@/views/ReportsView.vue'),
+          meta: { title: 'Reportes', permissions: ['reports:view'] },
+        },
       ],
     },
     // 404 not found

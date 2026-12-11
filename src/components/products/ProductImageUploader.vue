@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
           Arrastra una imagen aquí, o
           <button
             type="button"
-            class="text-primary hover:text-primary/80 font-semibold"
+            class="text-white hover:text-white/80 font-semibold"
             @click="openFileDialog"
           >
             haz clic para seleccionar

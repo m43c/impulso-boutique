@@ -14,6 +14,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { getAuthErrorMessage } from '@/utils/authErrors'
+import logo from '@/assets/logo.png'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -73,8 +74,13 @@ const onSubmit = handleSubmit(async (credentials) => {
 <template>
   <div class="flex min-h-svh w-full items-center justify-center p-6">
     <div class="w-full max-w-sm">
-      <Card class="gap-4">
-        <CardHeader class="gap-0">
+      <Card class="relative mt-12 gap-4 overflow-visible pt-16">
+        <img
+          :src="logo"
+          alt="Impulso Boutique"
+          class="ring-background absolute top-0 left-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-lg"
+        />
+        <CardHeader class="gap-0 text-center">
           <CardTitle class="text-lg">Inicia Sesión</CardTitle>
           <CardDescription class="lg:text-xs">
             Ingresa tus credenciales para acceder al sistema

@@ -7,6 +7,7 @@ export const useProductsStore = defineStore('products', () => {
   const isCreating = ref(false)
   const isFetching = ref(false)
   const isUpdating = ref(false)
+  const isSavingCost = ref(false)
   const isRegisteringEntry = ref(false)
   const isLoadingUnitStats = ref(false)
   const isFetchingUnits = ref(false)
@@ -101,7 +102,7 @@ export const useProductsStore = defineStore('products', () => {
       const [productsRes, stockRes] = await Promise.all([
         supabase
           .from('products')
-          .select('*, supplier:suppliers(name)')
+          .select('*, product_costs(cost), supplier:suppliers(name)')
           .order('created_at', { ascending: false }),
         supabase.from('product_stock').select('*'),
       ])
@@ -116,18 +117,25 @@ export const useProductsStore = defineStore('products', () => {
 
       const stockById = new Map(stockRes.data.map((s) => [s.id, s]))
 
-      products.value = productsRes.data.map((p) => ({
-        ...p,
-        supplier_name: p.supplier?.name || null,
-        ...(stockById.get(p.id) ?? {
-          stock_available: 0,
-          stock_sold: 0,
-          stock_returned: 0,
-          stock_unavailable: 0,
-          stock_total: 0,
-          is_low_stock: false,
-        }),
-      }))
+      products.value = productsRes.data.map((p) => {
+        const { product_costs: costRelation, ...product } = p
+        const costRow = Array.isArray(costRelation) ? costRelation[0] : costRelation
+
+        return {
+          ...product,
+          supplier_name: p.supplier?.name || null,
+          cost:
+            costRow?.cost === null || costRow?.cost === undefined ? null : Number(costRow.cost),
+          ...(stockById.get(p.id) ?? {
+            stock_available: 0,
+            stock_sold: 0,
+            stock_returned: 0,
+            stock_unavailable: 0,
+            stock_total: 0,
+            is_low_stock: false,
+          }),
+        }
+      })
 
       return products.value
     } catch (error) {
@@ -205,6 +213,25 @@ export const useProductsStore = defineStore('products', () => {
       id: productId,
       is_active: isActive,
     })
+  }
+
+  async function saveProductCost(productId, cost) {
+    isSavingCost.value = true
+
+    try {
+      const { data, error } = await supabase.rpc('upsert_product_cost', {
+        p_product_id: productId,
+        p_cost: cost ?? null,
+      })
+
+      if (error) {
+        throw error
+      }
+
+      return data
+    } finally {
+      isSavingCost.value = false
+    }
   }
 
   async function registerEntry({ product_id, quantity, reason, note = null }) {
@@ -501,6 +528,7 @@ export const useProductsStore = defineStore('products', () => {
     isCreating,
     isFetching,
     isUpdating,
+    isSavingCost,
     isRegisteringEntry,
     isLoadingUnitStats,
     isFetchingUnits,
@@ -525,6 +553,7 @@ export const useProductsStore = defineStore('products', () => {
     fetchOptions,
     updateProduct,
     toggleProductStatus,
+    saveProductCost,
     registerEntry,
     fetchUnitStats,
     fetchProductUnits,

@@ -121,7 +121,7 @@ onUnmounted(() => {
 <template>
   <SidebarProvider>
     <AppSidebar />
-    <SidebarInset class="flex min-h-0 flex-col">
+    <SidebarInset class="flex min-h-0 min-w-0 flex-col">
       <header class="flex h-14 shrink-0 items-center justify-between gap-2 px-6 md:gap-2">
         <div class="flex min-w-0 flex-1 items-center gap-2">
           <SidebarTrigger class="-ml-1 shrink-0" />

@@ -133,7 +133,7 @@ watch(
   <Dialog v-if="isDesktop" :open="openModel" @update:open="handleOpenChange">
     <DialogContent class="pt-4 sm:max-w-sm">
       <DialogHeader class="gap-0.5">
-        <DialogTitle class="text-sm">Escanear código QR</DialogTitle>
+        <DialogTitle class="text-[13px]">Escanear código QR</DialogTitle>
         <DialogDescription class="text-xs">
           Apunta la cámara a la etiqueta de la unidad
         </DialogDescription>

@@ -65,6 +65,10 @@ const submitLabel = computed(() =>
   reason.value === 'damage' ? 'Registrar daño' : 'Registrar pérdida',
 )
 
+const submittingLabel = computed(() =>
+  reason.value === 'damage' ? 'Registrando daño…' : 'Registrando pérdida…',
+)
+
 const notePlaceholder = computed(() =>
   reason.value === 'damage'
     ? 'Se manchó de tinta durante el traslado'
@@ -112,7 +116,7 @@ function handleCancel() {
       </DialogHeader>
       <div class="flex flex-col gap-4 px-6">
         <!-- Error message -->
-        <Alert v-if="errorMessage" variant="destructive" class="pt-1.5 pb-2 px-2.5">
+        <Alert v-if="errorMessage" variant="destructive" class="px-2.5 pt-1.5 pb-2">
           <AlertDescription class="text-xs">{{ errorMessage }}</AlertDescription>
         </Alert>
         <Field>
@@ -174,7 +178,7 @@ function handleCancel() {
         >
           <Loader2 v-if="productsStore.isRegisteringExit" class="h-4 w-4 animate-spin" />
           <span class="text-xs">
-            {{ productsStore.isRegisteringExit ? 'Registrando…' : submitLabel }}
+            {{ productsStore.isRegisteringExit ? submittingLabel : submitLabel }}
           </span>
         </Button>
       </div>
@@ -245,7 +249,7 @@ function handleCancel() {
           </Button>
           <Button type="button" :disabled="productsStore.isRegisteringExit" @click="handleSubmit">
             <Loader2 v-if="productsStore.isRegisteringExit" class="h-4 w-4 animate-spin" />
-            {{ productsStore.isRegisteringExit ? 'Registrando…' : submitLabel }}
+            {{ productsStore.isRegisteringExit ? submittingLabel : submitLabel }}
           </Button>
         </div>
       </div>

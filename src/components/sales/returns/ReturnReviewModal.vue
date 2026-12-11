@@ -33,7 +33,11 @@ const isDesktop = useMediaQuery('(min-width: 768px)')
 const note = ref('')
 
 const title = computed(() => (props.approve ? 'Aprobar devolución' : 'Descartar unidad'))
+
 const actionLabel = computed(() => (props.approve ? 'Aprobar' : 'Descartar'))
+
+const submittingLabel = computed(() => (props.approve ? 'Aprobando…' : 'Descartando…'))
+
 const description = computed(() => {
   if (!props.unit) {
     return ''
@@ -123,7 +127,7 @@ function submit() {
           @click="submit"
         >
           <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
-          <span class="text-xs">{{ actionLabel }}</span>
+          <span class="text-xs">{{ isSubmitting ? submittingLabel : actionLabel }}</span>
         </Button>
       </div>
     </DialogContent>
@@ -168,7 +172,7 @@ function submit() {
             @click="submit"
           >
             <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
-            {{ actionLabel }}
+            {{ isSubmitting ? submittingLabel : actionLabel }}
           </Button>
         </div>
       </div>

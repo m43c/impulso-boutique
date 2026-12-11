@@ -1,419 +1,575 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAlertsStore } from '@/stores/alerts'
-import { useReturnsStore } from '@/stores/returns'
-import { CircleAlert, CheckCircle2, Undo2 } from '@lucide/vue'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import {
+  Banknote,
+  Boxes,
+  Package,
+  QrCode,
+  ReceiptText,
+  RefreshCw,
+  ShoppingCart,
+  Undo2,
+  Zap,
+} from '@lucide/vue'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import AttentionAlerts from '@/components/analytics/AttentionAlerts.vue'
+import KpiCard from '@/components/analytics/KpiCard.vue'
+import RangeToggle from '@/components/analytics/RangeToggle.vue'
+import RestockSuggestionsCard from '@/components/analytics/RestockSuggestionsCard.vue'
+import SalesByDayChart from '@/components/analytics/SalesByDayChart.vue'
+import SalesByMethodChart from '@/components/analytics/SalesByMethodChart.vue'
+import TopProductsCard from '@/components/analytics/TopProductsCard.vue'
 import { usePermissions } from '@/composables/usePermissions'
-import { formatReturnReason, formatReturnType } from '@/utils/returns'
+import { useAnalyticsStore } from '@/stores/analytics'
+import { useAuthStore } from '@/stores/auth'
+import { useCashStore } from '@/stores/cash'
+import { DASHBOARD_PERIOD_OPTIONS, formatCount } from '@/utils/analytics'
+import { formatCashAmount } from '@/utils/cash'
+import { LA_PAZ_TZ, formatDateTimeLaPaz, resolveLaPazDayRange } from '@/utils/date'
+import { formatCostCoverage } from '@/utils/reports'
+import { formatSaleAmount } from '@/utils/sales'
 
 const router = useRouter()
-const alertsStore = useAlertsStore()
-const returnsStore = useReturnsStore()
+const authStore = useAuthStore()
+const analyticsStore = useAnalyticsStore()
+const cashStore = useCashStore()
 const { can } = usePermissions()
 
-const canViewLowStock = computed(() => can('dashboard:view-low-stock-alerts'))
-const canViewReturned = computed(() => can('returns:review'))
-const canViewAlerts = computed(() => canViewLowStock.value || canViewReturned.value)
+const canViewSales = computed(() => can('dashboard:view-sales'))
+const canViewCharts = computed(() => can('dashboard:view-sales-charts'))
+const canViewTopProducts = computed(() => can('dashboard:view-top-products'))
+const canViewInventory = computed(() => can('dashboard:view-inventory-insights'))
+const canViewCash = computed(() => can('cash:view'))
+const canViewAlerts = computed(
+  () =>
+    can('dashboard:view-low-stock-alerts') ||
+    can('returns:review') ||
+    can('dashboard:view-inventory-insights'),
+)
 
-const MAX_ROWS = 3
+const isAdmin = computed(() => authStore.role === 'admin')
+const isCashier = computed(() => authStore.role === 'cashier')
 
-const returnedUnits = ref([])
-const hasLoadedReturnedUnits = ref(false)
-let returnedUnitsRequestId = 0
+const now = ref(new Date())
+const periodDays = ref(1)
+const chartDays = ref(7)
+const isRefreshing = ref(false)
+const lastUpdatedAt = ref(null)
+const cashError = ref(null)
+const attentionAlertsRef = ref(null)
 
-const returnedUnitsLabel = computed(() => {
-  const count = alertsStore.returnedCount ?? 0
-  return `${count} ${count === 1 ? 'unidad espera revisión' : 'unidades esperan revisión'}`
+const periodRange = computed(() => resolveLaPazDayRange(periodDays.value, now.value))
+const chartRange = computed(() => resolveLaPazDayRange(chartDays.value, now.value))
+const topRange = computed(() => resolveLaPazDayRange(chartDays.value, now.value))
+
+const periodLabel = computed(() => {
+  if (!isAdmin.value) {
+    return 'Hoy'
+  }
+
+  return periodDays.value === 1 ? 'Hoy' : `Últimos ${periodDays.value} días`
+})
+const chartRangeLabel = computed(() => `Últimos ${chartDays.value} días`)
+const topRangeLabel = computed(() => chartRangeLabel.value)
+const bottomGridClass = computed(() => {
+  if (isCashier.value) {
+    return 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'
+  }
+
+  if (canViewInventory.value) {
+    return 'xl:grid-cols-2'
+  }
+
+  return ''
+})
+const bottomSectionTitle = computed(() => {
+  if (isCashier.value) {
+    return 'Productos y atajos'
+  }
+
+  if (canViewInventory.value) {
+    return 'Productos y reposición'
+  }
+
+  return 'Productos'
+})
+const pageSubtitle = computed(() => {
+  if (isAdmin.value) {
+    return 'Resumen operativo del negocio'
+  }
+
+  if (isCashier.value) {
+    return 'Solo tus propias ventas'
+  }
+
+  return 'Top de productos más vendidos'
 })
 
-const visibleReturnedUnits = computed(() => returnedUnits.value.slice(0, MAX_ROWS))
+const kpis = computed(() => analyticsStore.kpis)
+const hasKpis = computed(() => !!kpis.value)
+const salesAmountLabel = computed(() =>
+  hasKpis.value ? formatSaleAmount(kpis.value.sales_amount ?? 0) : null,
+)
+const salesCountLabel = computed(() => {
+  if (!hasKpis.value) {
+    return ''
+  }
 
-const returnedRemaining = computed(() => (alertsStore.returnedCount ?? 0) - MAX_ROWS)
+  const count = Number(kpis.value.sales_count ?? 0)
+  return `${formatCount(count)} ${count === 1 ? 'venta' : 'ventas'}`
+})
+const averageSaleLabel = computed(() =>
+  hasKpis.value ? formatSaleAmount(kpis.value.avg_sale_amount ?? 0) : null,
+)
+const cashAmountLabel = computed(() =>
+  hasKpis.value ? formatSaleAmount(kpis.value.cash_amount ?? 0) : null,
+)
+const qrAmountLabel = computed(() =>
+  hasKpis.value ? formatSaleAmount(kpis.value.qr_amount ?? 0) : null,
+)
+const qrCashLabel = computed(() =>
+  hasKpis.value ? `${cashAmountLabel.value} / ${qrAmountLabel.value}` : null,
+)
+const refundsLabel = computed(() => {
+  if (!hasKpis.value) {
+    return null
+  }
 
-async function loadReturnedUnits() {
-  const requestId = ++returnedUnitsRequestId
-  const result = await returnsStore.fetchReturnedUnits()
+  const refunds = kpis.value.refunds_amount
 
-  if (requestId !== returnedUnitsRequestId) {
+  return refunds === null || refunds === undefined ? '—' : formatSaleAmount(refunds)
+})
+
+const cashSummary = computed(() => cashStore.summary)
+const expectedCashLabel = computed(() =>
+  cashSummary.value ? formatCashAmount(cashSummary.value.expected_cash ?? 0) : '—',
+)
+const lastClosingLabel = computed(() => {
+  const value = cashSummary.value?.last_closing_at
+  return value ? `Último cierre: ${formatDateTimeLaPaz(value)}` : 'Sin cierres registrados'
+})
+
+const inventory = computed(() => analyticsStore.inventoryValue)
+const inventoryRetailLabel = computed(() =>
+  inventory.value ? formatSaleAmount(inventory.value.retail_value ?? 0) : '—',
+)
+const inventoryUnitsLabel = computed(() =>
+  inventory.value ? `${formatCount(inventory.value.units_in_stock ?? 0)} unidades en stock` : '—',
+)
+const inventoryProductsTotal = computed(() => Number(inventory.value?.products_total ?? 0))
+const inventoryProductsWithCost = computed(() =>
+  Math.max(inventoryProductsTotal.value - Number(inventory.value?.products_without_cost ?? 0), 0),
+)
+const inventoryCostLabel = computed(() => {
+  const value = inventory.value?.cost_value
+
+  return value === null || value === undefined ? '—' : formatSaleAmount(value)
+})
+const inventoryCostCoverageLabel = computed(() => {
+  if (!inventory.value) {
+    return ''
+  }
+
+  return formatCostCoverage(inventoryProductsWithCost.value, inventoryProductsTotal.value)
+})
+const inventoryCoverageLabel = computed(() => {
+  if (!inventory.value) return '—'
+
+  const days = inventory.value.coverage_days
+
+  if (days === null || days === undefined) return 'Sin ventas recientes'
+
+  return `Alcanza para aprox. ${formatCount(days)} ${days === 1 ? 'día' : 'días'} de ventas`
+})
+const isInventoryCoverageLow = computed(() => {
+  const days = inventory.value?.coverage_days
+
+  return days !== null && days !== undefined && days < 10
+})
+const isBusy = computed(
+  () => isRefreshing.value || analyticsStore.isLoadingAny || cashStore.isLoadingSummary,
+)
+const lastUpdatedLabel = computed(() => {
+  if (!lastUpdatedAt.value) {
+    return ''
+  }
+  return `Actualizado ${lastUpdatedAt.value.toLocaleTimeString('es-BO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: LA_PAZ_TZ,
+  })}`
+})
+const isCostComplete = computed(
+  () =>
+    inventoryProductsTotal.value > 0 &&
+    inventoryProductsWithCost.value >= inventoryProductsTotal.value,
+)
+
+function getRangeParams(range) {
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+  }
+}
+
+function setCashError(error) {
+  console.error('Error al cargar el resumen de caja:', error)
+  cashError.value = 'No se pudo cargar el resumen de caja'
+}
+
+async function loadKpis() {
+  now.value = new Date()
+  const tasks = []
+
+  if (canViewSales.value) {
+    tasks.push(analyticsStore.fetchKpis(getRangeParams(periodRange.value)))
+  }
+
+  await Promise.allSettled(tasks)
+  lastUpdatedAt.value = new Date()
+}
+
+async function loadChartsAndTop() {
+  now.value = new Date()
+  const tasks = []
+
+  if (canViewCharts.value) {
+    const params = getRangeParams(chartRange.value)
+    tasks.push(analyticsStore.fetchSalesByDay(params))
+    tasks.push(analyticsStore.fetchSalesByMethod(params))
+  }
+
+  if (canViewTopProducts.value) {
+    tasks.push(
+      analyticsStore.fetchTopProducts({
+        ...getRangeParams(topRange.value),
+        limit: 5,
+      }),
+    )
+  }
+
+  await Promise.allSettled(tasks)
+  lastUpdatedAt.value = new Date()
+}
+
+async function loadDashboard({ includeAlerts = true } = {}) {
+  if (isRefreshing.value) {
     return
   }
 
-  if (result.ok) {
-    returnedUnits.value = result.units
+  isRefreshing.value = true
+  now.value = new Date()
+  cashError.value = null
+
+  const tasks = []
+
+  if (canViewSales.value) {
+    tasks.push(analyticsStore.fetchKpis(getRangeParams(periodRange.value)))
   }
 
-  hasLoadedReturnedUnits.value = true
-}
-
-function getUnitVariant(unit) {
-  return [unit.color, unit.size].filter(Boolean).join(' · ')
-}
-
-function getReplacementVariant(unit) {
-  return [unit.replacement_color, unit.replacement_size].filter(Boolean).join(' · ')
-}
-
-function getReturnedDate(unit) {
-  if (!unit.return_created_at) {
-    return null
+  if (canViewCash.value) {
+    tasks.push(
+      cashStore.fetchSummary().catch((error) => {
+        setCashError(error)
+        return null
+      }),
+    )
   }
 
-  const date = new Date(unit.return_created_at)
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
-function getWaitingDays(unit) {
-  const date = getReturnedDate(unit)
-  if (!date) {
-    return null
+  if (canViewCharts.value) {
+    const params = getRangeParams(chartRange.value)
+    tasks.push(analyticsStore.fetchSalesByDay(params))
+    tasks.push(analyticsStore.fetchSalesByMethod(params))
   }
 
-  return Math.max(0, Math.floor((Date.now() - date.getTime()) / 86_400_000))
-}
-
-function formatWaiting(days) {
-  if (days === null) return 'Pendiente'
-  if (days === 0) return 'Hoy'
-  return `${days} ${days === 1 ? 'día' : 'días'}`
-}
-
-function getWaitingTooltip(unit) {
-  const days = getWaitingDays(unit)
-  const date = getReturnedDate(unit)
-
-  if (days === null || !date) {
-    return 'Pendiente de revisión'
+  if (canViewInventory.value) {
+    tasks.push(analyticsStore.fetchInventoryValue({ days: 30 }))
+    tasks.push(analyticsStore.fetchStaleProducts())
+    tasks.push(analyticsStore.fetchRestockSuggestions())
   }
 
-  const dateLabel = date.toLocaleDateString('es-BO', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
+  if (canViewTopProducts.value) {
+    tasks.push(
+      analyticsStore.fetchTopProducts({
+        ...getRangeParams(topRange.value),
+        limit: 5,
+      }),
+    )
+  }
 
-  return days === 0
-    ? `Devuelta hoy (${dateLabel})`
-    : `Esperando revisión hace ${formatWaiting(days)} (devuelta el ${dateLabel})`
+  if (includeAlerts && canViewAlerts.value && attentionAlertsRef.value) {
+    tasks.push(attentionAlertsRef.value.refresh())
+  }
+
+  await Promise.allSettled(tasks)
+  lastUpdatedAt.value = new Date()
+  isRefreshing.value = false
 }
 
-// A partir de 3 días sin revisar se marca en rojo
-function getWaitingClass(unit) {
-  const days = getWaitingDays(unit)
-
-  return days !== null && days >= 3
-    ? 'border-rose-500/30 bg-rose-500/10 text-rose-400'
-    : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    loadDashboard()
+  }
 }
 
-// El conteo se actualiza en tiempo real (store de alertas); al cambiar, refrescamos la lista
-watch(
-  () => alertsStore.returnedCount,
-  (count) => {
-    if (!canViewReturned.value || count === null) {
-      return
-    }
-
-    if (count === 0) {
-      returnedUnitsRequestId += 1
-      returnedUnits.value = []
-      hasLoadedReturnedUnits.value = true
-      return
-    }
-
-    loadReturnedUnits()
-  },
-  { immediate: true },
-)
+watch(periodDays, loadKpis)
+watch(chartDays, loadChartsAndTop)
 
 onMounted(() => {
-  if (canViewLowStock.value) {
-    alertsStore.fetchLowStockAlerts()
-  }
-
-  if (canViewReturned.value) {
-    alertsStore.fetchReturnedCount()
-  }
+  loadDashboard({ includeAlerts: false })
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
-function goToLowStock() {
-  router.push('/products?stock=low')
-}
-
-function goToReturns() {
-  router.push('/sales?tab=returns')
-}
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
+  analyticsStore.clear()
+})
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-4 px-6">
-    <!-- Alerts -->
-    <div v-if="canViewAlerts" class="flex flex-wrap items-start gap-6">
-      <TooltipProvider :delay-duration="200">
-        <!-- Low stock -->
-        <template v-if="canViewLowStock">
-          <!-- Skeleton -->
-          <Card
-            v-if="alertsStore.isLoading"
-            class="border-border/50 w-full max-w-md gap-3 rounded-md p-0 shadow-sm lg:max-w-xs"
-          >
-            <CardHeader class="gap-0 px-4 pt-4">
-              <CardTitle class="flex items-center justify-between gap-2">
-                <div class="flex gap-1.5">
-                  <Skeleton class="h-5 w-5 rounded-full" />
-                  <Skeleton class="h-5 w-48" />
-                </div>
-                <Skeleton class="h-5 w-5 rounded-full" />
-              </CardTitle>
-            </CardHeader>
-            <CardContent class="space-y-4 px-4 pt-2 pb-4">
-              <div v-for="i in 3" :key="i" class="flex items-center justify-between">
-                <Skeleton class="h-4 w-3/4" />
-                <Skeleton class="ml-2 h-5 w-16 rounded-full" />
-              </div>
-              <Skeleton class="h-6 w-full rounded-md" />
-            </CardContent>
-          </Card>
-          <!-- Info -->
-          <Card
-            v-else-if="alertsStore.lowStockCount > 0"
-            class="w-full max-w-md gap-3 rounded-md border-amber-500/20 p-0 shadow-sm lg:max-w-xs"
-          >
-            <CardHeader class="gap-0 px-4 pt-4">
-              <CardTitle class="flex items-start justify-between">
-                <div class="flex gap-1.5 text-amber-500">
-                  <CircleAlert class="h-4 w-4" />
-                  <span class="text-xs">Productos con stock bajo</span>
-                </div>
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <button type="button" class="shrink-0 cursor-default">
-                      <Badge
-                        variant="outline"
-                        class="h-5 w-5 rounded-full border-amber-500/30 pb-1 text-[11px] text-amber-500"
-                      >
-                        {{ alertsStore.lowStockCount }}
-                      </Badge>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>
-                      {{ alertsStore.lowStockCount }}
-                      {{ alertsStore.lowStockCount === 1 ? 'producto' : 'productos' }} con stock
-                      bajo
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </CardTitle>
-            </CardHeader>
-            <CardContent class="space-y-2 px-4 pb-4">
-              <div
-                v-for="item in alertsStore.lowStockProducts.slice(0, MAX_ROWS)"
-                :key="item.id"
-                class="flex items-center justify-between text-sm"
-              >
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <button
-                      type="button"
-                      class="min-w-0 cursor-default truncate pr-4 text-left text-xs"
-                    >
-                      {{ item.product.name }}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{{ item.product.name }}</p>
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <button type="button" class="shrink-0 cursor-default">
-                      <Badge
-                        variant="outline"
-                        class="text-[11px]"
-                        :class="
-                          item.stock_available === 0
-                            ? 'border-rose-500/30 bg-rose-500/10 text-rose-400'
-                            : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
-                        "
-                      >
-                        {{ item.stock_available }} / mín. {{ item.product.min_stock }}
-                      </Badge>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>
-                      {{
-                        item.stock_available === 0
-                          ? 'Sin stock disponible'
-                          : `${item.stock_available} disponible${item.stock_available === 1 ? '' : 's'}`
-                      }}
-                      · Mínimo requerido: {{ item.product.min_stock }}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <p
-                v-if="alertsStore.lowStockCount > MAX_ROWS"
-                class="text-muted-foreground text-center text-xs"
-              >
-                Y {{ alertsStore.lowStockCount - MAX_ROWS }}
-                {{ alertsStore.lowStockCount - MAX_ROWS > 1 ? 'productos' : 'producto' }}
-                más...
-              </p>
-              <Button variant="secondary" size="sm" class="w-full" @click="goToLowStock">
-                <span class="text-[13px] lg:text-xs">Ver todos los productos</span>
-              </Button>
-            </CardContent>
-          </Card>
-          <Card v-else class="w-full max-w-md rounded-md p-0 shadow-sm lg:max-w-sm">
-            <CardContent class="flex items-start gap-1.5 p-4">
-              <CheckCircle2 class="h-4 w-4" />
-              <p class="text-xs font-medium">Todo el inventario está en niveles óptimos</p>
-            </CardContent>
-          </Card>
-        </template>
-        <!-- Returns to review -->
-        <template v-if="canViewReturned">
-          <!-- Skeleton -->
-          <Card
-            v-if="alertsStore.returnedCount === null && alertsStore.isLoadingReturned"
-            class="border-border/50 w-full max-w-md gap-3 rounded-md p-0 shadow-sm lg:max-w-xs"
-          >
-            <CardHeader class="px-4 pt-4">
-              <CardTitle class="flex items-center justify-between gap-2">
-                <div class="flex gap-1.5">
-                  <Skeleton class="h-5 w-5 rounded-full" />
-                  <Skeleton class="h-5 w-52" />
-                </div>
-                <Skeleton class="h-5 w-5 rounded-full" />
-              </CardTitle>
-            </CardHeader>
-            <CardContent class="space-y-4 px-4 pt-2 pb-4">
-              <div v-for="i in 3" :key="i" class="flex items-center justify-between">
-                <Skeleton class="h-4 w-3/4" />
-                <Skeleton class="h-5 w-16 rounded-full" />
-              </div>
-              <Skeleton class="mt-2 h-6 w-full rounded-md" />
-            </CardContent>
-          </Card>
-          <!-- Info -->
-          <Card
-            v-else-if="alertsStore.returnedCount > 0"
-            class="w-full max-w-md gap-3 rounded-md border-amber-500/20 p-0 shadow-sm lg:max-w-xs"
-          >
-            <CardHeader class="gap-0 px-4 pt-4">
-              <CardTitle class="flex items-start justify-between">
-                <div class="flex gap-1.5 text-amber-500">
-                  <Undo2 class="h-4 w-4" />
-                  <span class="text-xs">Devoluciones por revisar</span>
-                </div>
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <button type="button" class="shrink-0 cursor-default">
-                      <Badge
-                        variant="outline"
-                        class="h-5 w-5 rounded-full border-amber-500/30 pb-1 text-[11px] text-amber-500"
-                      >
-                        {{ alertsStore.returnedCount }}
-                      </Badge>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{{ returnedUnitsLabel }}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </CardTitle>
-            </CardHeader>
-            <CardContent class="space-y-2 px-4 pb-4">
-              <!-- Rows -->
-              <template v-if="hasLoadedReturnedUnits && visibleReturnedUnits.length > 0">
-                <div
-                  v-for="unit in visibleReturnedUnits"
-                  :key="unit.unit_id"
-                  class="flex items-center justify-between text-sm"
-                >
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <button
-                        type="button"
-                        class="min-w-0 cursor-default truncate pr-4 text-left text-xs"
-                      >
-                        {{ unit.product_name }}
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{{ unit.product_name }}</p>
-                      <p v-if="getUnitVariant(unit)" class="opacity-70">
-                        {{ getUnitVariant(unit) }}
-                      </p>
-                      <p class="opacity-70">Código: {{ unit.unit_code }}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <button type="button" class="shrink-0 cursor-default">
-                        <Badge variant="outline" class="text-[11px]" :class="getWaitingClass(unit)">
-                          {{ formatWaiting(getWaitingDays(unit)) }}
-                        </Badge>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{{ getWaitingTooltip(unit) }}</p>
-                      <p class="opacity-70">
-                        {{ formatReturnType(unit.return_type) }} ·
-                        {{ formatReturnReason(unit.return_reason) }}
-                      </p>
-                      <p v-if="unit.return_note" class="opacity-70">Nota: {{ unit.return_note }}</p>
-                      <p v-if="unit.return_profile_name" class="opacity-70">
-                        Registrada por {{ unit.return_profile_name }}
-                      </p>
-                      <p v-if="unit.replacement_product_name" class="opacity-70">
-                        Reemplazo: {{ unit.replacement_product_name }}
-                        <template v-if="getReplacementVariant(unit)">
-                          ({{ getReplacementVariant(unit) }})
-                        </template>
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <p v-if="returnedRemaining > 0" class="text-muted-foreground text-center text-xs">
-                  Y {{ returnedRemaining }}
-                  {{ returnedRemaining > 1 ? 'unidades' : 'unidad' }}
-                  más...
-                </p>
-              </template>
-              <!-- Rows loading -->
-              <template v-else-if="!hasLoadedReturnedUnits">
-                <div v-for="i in 3" :key="i" class="flex items-center justify-between">
-                  <Skeleton class="h-4 w-3/4" />
-                  <Skeleton class="h-5 w-12 rounded-full" />
-                </div>
-              </template>
-              <!-- Fallback if the list could not be loaded -->
-              <p v-else class="text-xs">{{ returnedUnitsLabel }}</p>
-              <Button variant="secondary" size="sm" class="w-full" @click="goToReturns">
-                <span class="text-[13px] lg:text-xs">Ver todas las devoluciones</span>
-              </Button>
-            </CardContent>
-          </Card>
-          <!-- No returns -->
-          <Card
-            v-else-if="alertsStore.returnedCount === 0"
-            class="w-full max-w-md rounded-md p-0 shadow-sm lg:max-w-xs"
-          >
-            <CardContent class="flex items-start gap-1.5 p-4">
-              <CheckCircle2 class="h-4 w-4" />
-              <p class="text-xs font-medium">No hay devoluciones pendientes de revisión</p>
-            </CardContent>
-          </Card>
-        </template>
-      </TooltipProvider>
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-5">
+    <!-- Header -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3">
+        <RangeToggle v-if="isAdmin" v-model="periodDays" :options="DASHBOARD_PERIOD_OPTIONS" />
+        <p class="text-muted-foreground ml-auto text-right text-xs sm:ml-0 sm:text-left">
+          {{ pageSubtitle }}
+        </p>
+      </div>
+      <div class="flex items-center justify-between gap-2 sm:justify-end">
+        <span v-if="lastUpdatedLabel" class="text-muted-foreground text-xs">
+          {{ lastUpdatedLabel }}
+        </span>
+        <Button
+          class="ml-auto"
+          variant="outline"
+          size="sm"
+          :disabled="isBusy"
+          @click="loadDashboard()"
+        >
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isBusy }" />
+          <span class="text-xs">Actualizar</span>
+        </Button>
+      </div>
     </div>
+    <!-- KPIs -->
+    <section v-if="canViewSales" class="flex flex-col gap-2">
+      <h2 class="text-muted-foreground text-xs font-medium tracking-wide">
+        {{ periodLabel }}
+      </h2>
+      <div class="grid gap-3 sm:grid-cols-2" :class="isAdmin ? 'xl:grid-cols-4' : 'xl:grid-cols-3'">
+        <KpiCard
+          :label="isAdmin ? 'Ventas' : 'Mis ventas'"
+          :value="salesAmountLabel"
+          :hint="salesCountLabel"
+          :icon="ShoppingCart"
+          :is-loading="analyticsStore.isLoading.kpis"
+        />
+        <KpiCard
+          :label="isAdmin ? 'Venta promedio' : 'Mi venta promedio'"
+          :value="averageSaleLabel"
+          :hint="periodLabel"
+          :icon="ReceiptText"
+          :is-loading="analyticsStore.isLoading.kpis"
+        />
+        <KpiCard
+          label="Efectivo / QR"
+          :value="qrCashLabel"
+          :hint="periodLabel"
+          :icon="QrCode"
+          :is-loading="analyticsStore.isLoading.kpis"
+        />
+        <KpiCard
+          v-if="isAdmin"
+          label="Reembolsos"
+          :value="refundsLabel"
+          :hint="periodLabel"
+          :icon="Undo2"
+          :is-loading="analyticsStore.isLoading.kpis"
+        />
+      </div>
+      <p v-if="analyticsStore.errors.kpis" class="text-destructive text-xs">
+        {{ analyticsStore.errors.kpis }}
+      </p>
+    </section>
+    <!-- Cash + Inventory -->
+    <section v-if="canViewCash || canViewInventory" class="flex flex-col gap-2">
+      <h2 class="text-muted-foreground text-xs font-medium tracking-wide">Estado actual</h2>
+      <div class="grid gap-3 md:grid-cols-2">
+        <!-- Cash -->
+        <Card v-if="canViewCash" class="gap-3 rounded-md p-0 shadow-sm">
+          <CardHeader class="flex flex-row items-start justify-between px-4 pt-4">
+            <div class="min-w-0">
+              <CardTitle class="text-xs">Caja</CardTitle>
+              <p class="text-muted-foreground mt-1 text-[11px]">Efectivo esperado en caja</p>
+            </div>
+            <div
+              class="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
+            >
+              <Banknote class="h-5 w-5" />
+            </div>
+          </CardHeader>
+          <CardContent class="flex flex-1 flex-col px-4 pb-4">
+            <!-- Skeleton -->
+            <div v-if="cashStore.isLoadingSummary && !cashSummary" class="space-y-3">
+              <Skeleton class="h-8 w-36" />
+              <Skeleton class="h-3 w-44" />
+            </div>
+            <template v-else>
+              <p class="text-2xl font-semibold tracking-tight">{{ expectedCashLabel }}</p>
+              <p class="text-muted-foreground mt-4 text-[11px] md:mt-auto">
+                Desde el último cierre
+              </p>
+              <p class="text-muted-foreground mt-0.5 text-[10px]">{{ lastClosingLabel }}</p>
+            </template>
+            <p v-if="cashError" class="text-destructive mt-2 text-xs">{{ cashError }}</p>
+          </CardContent>
+        </Card>
+        <!-- Inventory -->
+        <Card v-if="canViewInventory" class="gap-3 rounded-md p-0 shadow-sm">
+          <CardHeader class="flex flex-row items-start justify-between px-4 pt-4">
+            <div class="min-w-0">
+              <CardTitle class="text-xs">Inventario</CardTitle>
+              <p class="text-muted-foreground mt-1 text-[11px]">Valor a precio de venta</p>
+            </div>
+            <div
+              class="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
+            >
+              <Boxes class="h-5 w-5" />
+            </div>
+          </CardHeader>
+          <CardContent class="mt-auto px-4 pb-4">
+            <!-- Skeleton -->
+            <div v-if="analyticsStore.isLoading.inventoryValue && !inventory" class="space-y-3">
+              <Skeleton class="h-8 w-36" />
+              <Skeleton class="h-3 w-44" />
+            </div>
+            <template v-else>
+              <p class="text-2xl font-semibold tracking-tight">{{ inventoryRetailLabel }}</p>
+              <div
+                class="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px]"
+              >
+                <span class="flex items-center gap-1">
+                  <Package class="h-3 w-3" />
+                  {{ inventoryUnitsLabel }}
+                </span>
+                <span aria-hidden="true" class="bg-border h-3 w-px"></span>
+                <span
+                  :class="{ 'text-amber-500': isInventoryCoverageLow }"
+                  title="Calculado con las ventas de los últimos 30 días"
+                >
+                  {{ inventoryCoverageLabel }}
+                </span>
+              </div>
+              <div
+                class="border-border/60 mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-2 text-[11px]"
+              >
+                <span class="text-muted-foreground">
+                  {{ isCostComplete ? 'Valor a costo' : 'Costo registrado' }}
+                </span>
+                <span class="font-medium tabular-nums">{{ inventoryCostLabel }}</span>
+              </div>
+              <p v-if="!isCostComplete" class="text-muted-foreground mt-0.5 text-[10px]">
+                {{ inventoryCostCoverageLabel }}
+              </p>
+            </template>
+            <p v-if="analyticsStore.errors.inventoryValue" class="text-destructive mt-2 text-xs">
+              {{ analyticsStore.errors.inventoryValue }}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+    <!-- Needs attention -->
+    <section v-if="canViewAlerts" class="flex flex-col gap-2">
+      <h2 class="text-muted-foreground text-xs font-medium tracking-wide">Requiere atención</h2>
+      <AttentionAlerts
+        ref="attentionAlertsRef"
+        :stale-products="analyticsStore.staleProducts"
+        :is-loading-stale="analyticsStore.isLoading.staleProducts"
+        :error-stale="analyticsStore.errors.staleProducts"
+      />
+    </section>
+    <!-- Charts -->
+    <section v-if="canViewCharts" class="flex flex-col gap-2">
+      <h2 class="text-muted-foreground text-xs font-medium tracking-wide">Tendencias</h2>
+      <div class="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <SalesByDayChart
+          v-model:days="chartDays"
+          :data="analyticsStore.salesByDay"
+          :is-loading="analyticsStore.isLoading.salesByDay"
+          :error="analyticsStore.errors.salesByDay"
+        />
+        <SalesByMethodChart
+          :data="analyticsStore.salesByMethod"
+          :is-loading="analyticsStore.isLoading.salesByMethod"
+          :error="analyticsStore.errors.salesByMethod"
+          :range-label="chartRangeLabel"
+        />
+      </div>
+    </section>
+    <!-- Top + Restock + Shortcuts -->
+    <section v-if="canViewTopProducts || canViewInventory" class="flex flex-col gap-2">
+      <h2 class="text-muted-foreground text-xs font-medium tracking-wide">
+        {{ bottomSectionTitle }}
+      </h2>
+      <div class="grid grid-cols-1 gap-3" :class="bottomGridClass">
+        <TopProductsCard
+          :products="analyticsStore.topProducts"
+          :is-loading="analyticsStore.isLoading.topProducts"
+          :error="analyticsStore.errors.topProducts"
+          :range-label="topRangeLabel"
+        />
+        <RestockSuggestionsCard
+          v-if="canViewInventory"
+          :products="analyticsStore.restockSuggestions"
+          :is-loading="analyticsStore.isLoading.restockSuggestions"
+          :error="analyticsStore.errors.restockSuggestions"
+        />
+        <Card v-if="isCashier" class="gap-3 rounded-md p-0 shadow-sm">
+          <CardHeader class="px-4 pt-4">
+            <CardTitle class="flex items-center gap-1.5 text-xs">
+              <Zap class="h-4 w-4" />
+              Atajos
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="grid gap-2 px-4 pb-4">
+            <Button
+              v-if="can('sales:create')"
+              variant="secondary"
+              size="sm"
+              class="justify-start text-xs"
+              @click="router.push('/sales/new')"
+            >
+              <ShoppingCart class="h-4 w-4" />
+              Nueva venta
+            </Button>
+            <Button
+              v-if="can('cash:view')"
+              variant="outline"
+              size="sm"
+              class="justify-start text-xs"
+              @click="router.push('/cash')"
+            >
+              <Banknote class="h-4 w-4" />
+              Ir a Caja
+            </Button>
+            <Button
+              v-if="can('sales:view-recent')"
+              variant="outline"
+              size="sm"
+              class="justify-start text-xs"
+              @click="router.push('/sales')"
+            >
+              <ReceiptText class="h-4 w-4" />
+              Ventas 24 horas
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
   </div>
 </template>

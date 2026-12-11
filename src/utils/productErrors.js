@@ -1,6 +1,16 @@
 const UNIQUE_VIOLATION = '23505'
 const INSUFFICIENT_PRIVILEGE = '42501'
 const NO_ROWS_RETURNED = 'PGRST116'
+const AMBIGUOUS_COLUMN = '42702'
+
+const INTERNAL_ERROR_CODES = new Set([
+  AMBIGUOUS_COLUMN,
+  '42703', // undefined_column
+  '42804', // datatype_mismatch
+  '42P01', // undefined_table
+  '23503', // foreign_key_violation
+  '23514', // check_violation
+])
 
 export function getProductErrorMessage(
   error,
@@ -26,6 +36,10 @@ export function getProductErrorMessage(
 
   if (error.code === NO_ROWS_RETURNED) {
     return 'No se pudo completar la acción. Verifica tus permisos o que el producto aún exista'
+  }
+
+  if (INTERNAL_ERROR_CODES.has(error.code)) {
+    return fallback
   }
 
   if (typeof error.message === 'string' && error.message.trim().length > 0) {

@@ -128,7 +128,7 @@ async function copyId() {
     <Dialog v-if="isDesktop" v-model:open="openModel">
       <DialogContent class="px-6 pt-4 pb-6 sm:max-w-sm">
         <DialogHeader class="gap-1">
-          <DialogTitle class="text-sm">Código QR de unidad</DialogTitle>
+          <DialogTitle class="text-[13px]">Código QR de unidad</DialogTitle>
           <DialogDescription class="text-xs">
             Vista previa del código QR y detalles de la unidad
           </DialogDescription>
@@ -138,7 +138,7 @@ async function copyId() {
           <div class="px-2 text-center">
             <Tooltip>
               <TooltipTrigger as-child>
-                <h3 class="line-clamp-2 cursor-default text-[13px] leading-tight font-medium">
+                <h3 class="line-clamp-2 cursor-default text-xs leading-tight font-medium">
                   {{ product?.name || 'Sin nombre' }}
                 </h3>
               </TooltipTrigger>

@@ -1,6 +1,10 @@
 export const PERMISSIONS = {
   // dashboard
   'dashboard:view-low-stock-alerts': ['admin'],
+  'dashboard:view-sales': ['admin', 'cashier'],
+  'dashboard:view-sales-charts': ['admin'],
+  'dashboard:view-top-products': ['admin', 'advisor', 'cashier'],
+  'dashboard:view-inventory-insights': ['admin'],
   // users
   'users:view': ['admin'],
   'users:create': ['admin'],
@@ -38,6 +42,10 @@ export const PERMISSIONS = {
   // returns
   'returns:create': ['admin', 'cashier'],
   'returns:review': ['admin'],
+  // reports
+  'reports:view': ['admin'],
+  // costs
+  'products:view-cost': ['admin'],
 }
 
 export function hasPermission(role, permission) {
