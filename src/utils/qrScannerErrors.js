@@ -1,6 +1,6 @@
 export const QR_ERRORS = {
   INVALID_QR: 'El código escaneado no es una unidad válida',
-  INVALID_MANUAL_ID: 'El ID ingresado no es un UUID válido de unidad',
+  INVALID_MANUAL_ID: 'Ingresa los primeros 8 caracteres o el UUID completo.',
   GENERIC_START: 'No se pudo iniciar la cámara. Intenta de nuevo',
 }
 

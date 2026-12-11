@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useQrScanner } from '@/composables/useQrScanner'
+import { resolveUnitCode } from '@/services/unitCode'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -54,9 +55,13 @@ const openModel = computed({
 })
 
 const isStarting = ref(false)
+const isResolvingManual = ref(false)
 const showManual = ref(false)
 const manualId = ref('')
 const manualError = ref(null)
+const manualInputRef = ref(null)
+
+let manualResolveToken = 0
 
 async function handleOpenChange(open) {
   openModel.value = open
@@ -68,6 +73,8 @@ async function openScanner() {
   }
 
   isStarting.value = true
+  isResolvingManual.value = false
+  manualResolveToken += 1
   scanError.value = null
   showManual.value = false
   manualId.value = ''
@@ -94,17 +101,56 @@ async function handleRetry() {
   await openScanner()
 }
 
-function handleManualSubmit() {
+function focusManualInput() {
+  nextTick(() => manualInputRef.value?.$el?.focus())
+}
+
+async function handleManualSubmit() {
+  if (isResolvingManual.value) {
+    return
+  }
+
   manualError.value = null
 
   const result = validateManualInput(manualId.value)
 
   if (!result.ok) {
     manualError.value = result.error
+    focusManualInput()
     return
   }
 
-  handleDetected(result.value)
+  if (!result.isShort) {
+    handleDetected(result.value)
+    return
+  }
+
+  const token = ++manualResolveToken
+  isResolvingManual.value = true
+
+  try {
+    const resolved = await resolveUnitCode(result.value)
+
+    if (token !== manualResolveToken || !props.open) {
+      return
+    }
+
+    if (!resolved.ok) {
+      manualError.value = resolved.message ?? resolved.error ?? 'No se pudo buscar la unidad'
+      focusManualInput()
+      return
+    }
+
+    handleDetected(resolved.id)
+  } catch {
+    if (token === manualResolveToken) {
+      manualError.value = 'No se pudo buscar la unidad. Intenta nuevamente.'
+    }
+  } finally {
+    if (token === manualResolveToken) {
+      isResolvingManual.value = false
+    }
+  }
 }
 
 let openToken = 0
@@ -209,13 +255,24 @@ watch(
           </Button>
           <div v-if="showManual" class="mt-2 flex flex-col gap-2">
             <Input
+              ref="manualInputRef"
               v-model="manualId"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              placeholder="8 caracteres o UUID completo"
               class="h-8 font-mono text-xs!"
+              :disabled="isResolvingManual"
+              @keyup.enter="handleManualSubmit"
             />
             <p v-if="manualError" class="text-destructive text-xs">{{ manualError }}</p>
-            <Button size="sm" class="w-full" @click="handleManualSubmit">
-              <span class="text-xs">Buscar unidad</span>
+            <Button
+              size="sm"
+              class="w-full"
+              :disabled="isResolvingManual"
+              @click="handleManualSubmit"
+            >
+              <Loader2 v-if="isResolvingManual" class="h-4 w-4 animate-spin" />
+              <span class="text-xs">
+                {{ isResolvingManual ? 'Buscando unidad…' : 'Buscar unidad' }}
+              </span>
             </Button>
           </div>
         </div>
@@ -293,13 +350,24 @@ watch(
           </Button>
           <div v-if="showManual" class="mt-2 flex flex-col gap-2">
             <Input
+              ref="manualInputRef"
               v-model="manualId"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              placeholder="8 caracteres o UUID completo"
               class="font-mono text-[13px]"
+              :disabled="isResolvingManual"
+              @keyup.enter="handleManualSubmit"
             />
             <p v-if="manualError" class="text-destructive text-xs">{{ manualError }}</p>
-            <Button size="sm" class="mt-0.5 w-full" @click="handleManualSubmit">
-              Buscar unidad
+            <Button
+              size="sm"
+              class="mt-0.5 w-full"
+              :disabled="isResolvingManual"
+              @click="handleManualSubmit"
+            >
+              <Loader2 v-if="isResolvingManual" class="h-4 w-4 animate-spin" />
+              <span class="text-xs">
+                {{ isResolvingManual ? 'Buscando unidad…' : 'Buscar unidad' }}
+              </span>
             </Button>
           </div>
         </div>
