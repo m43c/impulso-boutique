@@ -1,26 +1,14 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { Html5Qrcode } from 'html5-qrcode'
 import { mapQrScannerError, QR_ERRORS } from '@/utils/qrScannerErrors'
+import { parseUnitCode } from '@/utils/unitCode'
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const URL_UNIT_REGEX =
-  /^.*\/units\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 const READER_ELEMENT_ID = 'qr-scanner-reader'
 
 function extractUnitId(value) {
-  const trimmed = String(value ?? '').trim()
+  const parsed = parseUnitCode(value)
 
-  if (UUID_REGEX.test(trimmed)) {
-    return trimmed
-  }
-
-  const urlMatch = trimmed.match(URL_UNIT_REGEX)
-  
-  if (urlMatch) {
-    return urlMatch[1]
-  }
-
-  return null
+  return parsed.ok && !parsed.isShort ? parsed.code : null
 }
 
 let scanner = null
@@ -193,15 +181,14 @@ export function useQrScanner() {
 
   function validateManualInput(value) {
     const trimmed = String(value ?? '').trim()
+    const parsed = parseUnitCode(trimmed)
 
-    const unitId = extractUnitId(trimmed)
-
-    if (!unitId) {
+    if (!parsed.ok) {
       console.warn('[QR Scanner] ID ingresado no es válido:', trimmed)
       return { ok: false, error: QR_ERRORS.INVALID_MANUAL_ID }
     }
 
-    return { ok: true, value: unitId }
+    return { ok: true, value: parsed.code, isShort: parsed.isShort }
   }
 
   onBeforeUnmount(() => {
