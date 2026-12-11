@@ -2,6 +2,7 @@ import { h } from 'vue'
 import QrcodeVue from 'qrcode.vue'
 import { filterFn_arrHas } from '@tanstack/vue-table'
 import { EllipsisVertical, Eye, RotateCcw, XCircle } from '@lucide/vue'
+import ProductUnitIdCopyButton from '@/components/products/units/ProductUnitIdCopyButton.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -63,7 +64,12 @@ export const columns = [
         h(TooltipContent, () => h('p', id)),
       ])
 
-      return h('div', { class: 'flex items-center gap-3' }, [qrNode, textNode])
+      const textAndCopyNode = h('div', { class: 'flex min-w-0 items-center gap-1' }, [
+        textNode,
+        h(ProductUnitIdCopyButton, { unitId: id }),
+      ])
+
+      return h('div', { class: 'flex items-center gap-3' }, [qrNode, textAndCopyNode])
     },
   },
   {

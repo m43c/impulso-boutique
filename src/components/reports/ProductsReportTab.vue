@@ -155,7 +155,7 @@ onMounted(load)
       <KpiCard
         label="Margen estimado"
         :value="isInitialLoading ? null : marginLabel"
-        hint="Sobre ventas netas del período · costo actual"
+        hint="Ventas netas · costo actual · devoluciones reincorporadas no descuentan costo"
         :icon="TrendingUp"
         :is-loading="isInitialLoading"
       />

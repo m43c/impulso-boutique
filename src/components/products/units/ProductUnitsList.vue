@@ -31,7 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -46,6 +46,7 @@ import { formatUnitStatus } from '@/utils/productUnits'
 import { formatMoveReason } from '@/utils/inventoryMoves'
 import { columns } from '@/components/products/units/columns'
 import { features } from '@/components/common/tableFeatures'
+import ProductUnitIdCopyButton from '@/components/products/units/ProductUnitIdCopyButton.vue'
 import ProductUnitsCardSkeleton from '@/components/products/units/skeletons/ProductUnitsCardSkeleton.vue'
 import TableSortDropdown from '@/components/common/TableSortDropdown.vue'
 import TableFacetedFilters from '@/components/common/TableFacetedFilters.vue'
@@ -339,14 +340,17 @@ function isHighlighted(unit) {
               <!-- Info -->
               <div class="flex min-w-0 flex-1 flex-col gap-1 text-xs">
                 <!-- Unit -->
-                <div class="flex gap-2">
+                <div class="flex items-center gap-2 mb-1.5">
                   <span class="text-muted-foreground">Unidad:</span>
-                  <span class="truncate font-mono">
-                    {{ row.original.id.slice(0, 8) }}
-                  </span>
+                  <div class="flex min-w-0 items-center gap-1">
+                    <span class="min-w-0 truncate font-mono">
+                      {{ row.original.id.slice(0, 8) }}
+                    </span>
+                    <ProductUnitIdCopyButton :unit-id="row.original.id" />
+                  </div>
                 </div>
                 <!-- Status -->
-                <div class="flex items-center gap-2">
+                <div class="-mt-1.5 flex items-center gap-2">
                   <span class="text-muted-foreground">Estado:</span>
                   <Badge
                     variant="outline"
