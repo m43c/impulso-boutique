@@ -322,7 +322,7 @@ function sortIcon(column) {
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <button
-                      class="focus-visible:ring-ring mb-2.5 line-clamp-2 min-w-0 flex-1 cursor-help rounded text-left text-sm leading-tight font-medium wrap-break-word whitespace-normal focus-visible:ring-1 focus-visible:outline-none"
+                      class="focus-visible:ring-ring mb-2.5 line-clamp-2 min-w-0 flex-1 cursor-help rounded text-left text-[13px] leading-tight font-medium wrap-break-word whitespace-normal focus-visible:ring-1 focus-visible:outline-none"
                     >
                       {{ row.original.name }}
                     </button>
@@ -331,6 +331,7 @@ function sortIcon(column) {
                     <p>{{ row.original.name }}</p>
                   </TooltipContent>
                 </Tooltip>
+                <!-- Menu -->
                 <DropdownMenu>
                   <DropdownMenuTrigger as-child>
                     <Button

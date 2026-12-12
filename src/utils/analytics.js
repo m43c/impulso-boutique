@@ -1,3 +1,4 @@
+import { resolveErrorMessage } from '@/utils/appErrors'
 import { formatPaymentMethod } from '@/utils/sales'
 
 export const DASHBOARD_PERIOD_OPTIONS = [
@@ -150,12 +151,11 @@ export function buildSalesByMethodSeries(rows = []) {
   })
 }
 
-export function getAnalyticsErrorMessage(error, fallback) {
-  if (error?.code === '42501') {
-    return 'No tienes permisos para ver esta información'
-  }
-
-  const message = typeof error?.message === 'string' ? error.message.trim() : ''
-
-  return message || fallback
+export function getAnalyticsErrorMessage(error, fallback = 'No se pudo cargar la información') {
+  return resolveErrorMessage(error, {
+    codeMessages: {
+      42501: 'No tienes permisos para ver esta información',
+    },
+    fallback,
+  })
 }

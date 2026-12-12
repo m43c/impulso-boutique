@@ -99,6 +99,8 @@ export const useReturnsStore = defineStore('returns', () => {
         refundMethod: row?.refund_method ?? null,
       }
     } catch (error) {
+      console.error('Error al registrar la devolución:', error)
+
       return {
         ok: false,
         message: getReturnErrorMessage(error),
@@ -128,6 +130,8 @@ export const useReturnsStore = defineStore('returns', () => {
 
       return { ok: true, sale: rows[0] ?? null }
     } catch (error) {
+      console.error('Error al consultar la venta de la unidad:', error)
+
       return {
         ok: false,
         message: getReturnErrorMessage(
@@ -153,6 +157,8 @@ export const useReturnsStore = defineStore('returns', () => {
 
       return { ok: true, units: data ?? [] }
     } catch (error) {
+      console.error('Error al cargar las devoluciones:', error)
+
       return {
         ok: false,
         message: getReturnErrorMessage(
@@ -186,6 +192,8 @@ export const useReturnsStore = defineStore('returns', () => {
 
       return { ok: true }
     } catch (error) {
+      console.error('Error al revisar la devolución:', error)
+
       return {
         ok: false,
         message: getReturnErrorMessage(

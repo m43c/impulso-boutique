@@ -1,3 +1,5 @@
+import { resolveErrorMessage } from '@/utils/appErrors'
+
 export const SHORT_UNIT_CODE_REGEX = /^[0-9a-f]{8}$/i
 export const UNIT_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const UNIT_URL_REGEX =
@@ -30,25 +32,12 @@ export function parseUnitCode(value) {
 }
 
 export function getUnitCodeErrorMessage(error, fallback = 'No se pudo buscar la unidad') {
-  if (!error) {
-    return fallback
-  }
-
-  if (error.code === AMBIGUOUS_CODE) {
-    return 'Más de una unidad coincide con ese código. Ingresa el UUID completo.'
-  }
-
-  if (error.code === INVALID_CODE) {
-    return `Formato inválido. ${UNIT_CODE_FORMAT_ERROR}`
-  }
-
-  if (error.code === INSUFFICIENT_PRIVILEGE) {
-    return 'No tienes permisos para buscar unidades.'
-  }
-
-  if (typeof error.message === 'string' && error.message.trim().length > 0) {
-    return error.message.trim()
-  }
-
-  return fallback
+  return resolveErrorMessage(error, {
+    codeMessages: {
+      [AMBIGUOUS_CODE]: 'Más de una unidad coincide con ese código. Ingresa el UUID completo.',
+      [INVALID_CODE]: `Formato inválido. ${UNIT_CODE_FORMAT_ERROR}`,
+      [INSUFFICIENT_PRIVILEGE]: 'No tienes permisos para buscar unidades.',
+    },
+    fallback,
+  })
 }

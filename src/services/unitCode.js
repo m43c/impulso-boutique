@@ -33,6 +33,8 @@ export async function resolveUnitCode(
     const { data, error } = await supabase.rpc('resolve_unit_code', { p_code: parsed.code })
 
     if (error) {
+      console.error('Error al resolver el código de unidad:', error)
+
       return {
         ok: false,
         code: error.code,
@@ -57,6 +59,8 @@ export async function resolveUnitCode(
       isShort: parsed.isShort,
     }
   } catch (error) {
+    console.error('Error al resolver el código de unidad:', error)
+
     return {
       ok: false,
       code: error?.code,

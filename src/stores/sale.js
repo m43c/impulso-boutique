@@ -166,6 +166,8 @@ export const useSaleStore = defineStore('sale', () => {
 
       return { ok: true, sale: lastSale.value }
     } catch (error) {
+      console.error('Error al confirmar la venta:', error)
+
       failedUnitId.value = error?.details ?? null
 
       return {
