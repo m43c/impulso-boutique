@@ -301,7 +301,7 @@ function totalCellText(column) {
         <div class="bg-destructive/10 text-destructive mb-3 rounded-full p-3">
           <CircleAlert />
         </div>
-        <h3 class="text-sm font-semibold">{{ error }}</h3>
+        <h3 class="text-[13px] font-semibold">{{ error }}</h3>
         <p class="text-muted-foreground mt-1 mb-4 max-w-sm text-xs">Inténtalo nuevamente</p>
         <Button variant="outline" size="sm" :disabled="isLoading" @click="emit('retry')">
           <Loader2 v-if="isLoading" class="animate-spin" />
@@ -534,7 +534,7 @@ function totalCellText(column) {
               <SearchX v-if="hasQuery" class="h-9 w-9" />
               <ShoppingBag v-else class="h-9 w-9" />
             </div>
-            <h3 class="text-sm font-semibold">{{ emptyTitle }}</h3>
+            <h3 class="text-[13px] font-semibold">{{ emptyTitle }}</h3>
             <p class="text-muted-foreground max-w-xs text-xs">{{ emptyDescription }}</p>
             <Button
               v-if="hasQuery"

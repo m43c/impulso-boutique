@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { supabase } from '@/lib/supabase'
+import { resolveUnitCode } from '@/services/unitCode'
 import {
   getErrorUnitId,
   getReplacementErrorMessage,
@@ -46,25 +47,18 @@ export const useReturnsStore = defineStore('returns', () => {
     isResolvingReplacement.value = true
 
     try {
-      const { data, error } = await supabase.rpc('resolve_unit_code', { p_code: trimmed })
+      const resolved = await resolveUnitCode(trimmed, {
+        fallbackMessage: 'No se pudo agregar la unidad de reemplazo',
+        notFoundMessage: 'No se encontró la unidad',
+        invalidFormatMessage: 'Usa los 8 caracteres o el UUID completo',
+        mapError: (error) => getReplacementErrorMessage(error),
+      })
 
-      if (error) {
-        throw error
+      if (!resolved.ok) {
+        return { ok: false, message: resolved.message, code: resolved.code }
       }
 
-      const rows = Array.isArray(data) ? data : data ? [data] : []
-
-      if (rows.length === 0) {
-        return { ok: false, message: 'No se encontró la unidad' }
-      }
-
-      return { ok: true, unit: normalizeReplacementUnit(rows[0]) }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getReplacementErrorMessage(error),
-        code: error?.code,
-      }
+      return { ok: true, unit: normalizeReplacementUnit(resolved.unit) }
     } finally {
       isResolvingReplacement.value = false
     }

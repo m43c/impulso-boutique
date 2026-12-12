@@ -1,14 +1,32 @@
 import { supabase } from '@/lib/supabase'
-import { getUnitCodeErrorMessage, parseUnitCode } from '@/utils/unitCode'
+import { getUnitCodeErrorMessage, parseUnitCode, UNIT_CODE_FORMAT_ERROR } from '@/utils/unitCode'
 
 const NOT_FOUND_MESSAGE = 'No se encontró una unidad con ese código. Ingresa el UUID completo.'
 const DEFAULT_FALLBACK = 'No se pudo buscar la unidad'
+const INVALID_FORMAT = 'INVALID_FORMAT'
+const NOT_FOUND = 'NOT_FOUND'
 
-export async function resolveUnitCode(value, { fallbackMessage = DEFAULT_FALLBACK } = {}) {
+function resolveErrorMessage(error, fallbackMessage, mapError) {
+  if (typeof mapError === 'function') {
+    return mapError(error)
+  }
+
+  return getUnitCodeErrorMessage(error, fallbackMessage)
+}
+
+export async function resolveUnitCode(
+  value,
+  {
+    fallbackMessage = DEFAULT_FALLBACK,
+    notFoundMessage = NOT_FOUND_MESSAGE,
+    invalidFormatMessage = UNIT_CODE_FORMAT_ERROR,
+    mapError,
+  } = {},
+) {
   const parsed = parseUnitCode(value)
 
   if (!parsed.ok) {
-    return parsed
+    return { ok: false, code: INVALID_FORMAT, message: invalidFormatMessage }
   }
 
   try {
@@ -18,7 +36,7 @@ export async function resolveUnitCode(value, { fallbackMessage = DEFAULT_FALLBAC
       return {
         ok: false,
         code: error.code,
-        message: getUnitCodeErrorMessage(error, fallbackMessage),
+        message: resolveErrorMessage(error, fallbackMessage, mapError),
         error,
       }
     }
@@ -26,11 +44,7 @@ export async function resolveUnitCode(value, { fallbackMessage = DEFAULT_FALLBAC
     const rows = Array.isArray(data) ? data : data ? [data] : []
 
     if (rows.length === 0) {
-      return {
-        ok: false,
-        code: 'NOT_FOUND',
-        message: NOT_FOUND_MESSAGE,
-      }
+      return { ok: false, code: NOT_FOUND, message: notFoundMessage }
     }
 
     const unit = rows[0]
@@ -46,7 +60,7 @@ export async function resolveUnitCode(value, { fallbackMessage = DEFAULT_FALLBAC
     return {
       ok: false,
       code: error?.code,
-      message: getUnitCodeErrorMessage(error, fallbackMessage),
+      message: resolveErrorMessage(error, fallbackMessage, mapError),
       error,
     }
   }
