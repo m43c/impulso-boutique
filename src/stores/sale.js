@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { supabase } from '@/lib/supabase'
+import { resolveUnitCode } from '@/services/unitCode'
 import { getSaleErrorMessage, getUnitAvailabilityMessage, SALE_MAX_UNITS } from '@/utils/saleErrors'
 
 const PAYMENT_METHODS = ['cash', 'qr_transfer']
@@ -88,25 +89,17 @@ export const useSaleStore = defineStore('sale', () => {
     isResolving.value = true
 
     try {
-      const { data, error } = await supabase.rpc('resolve_unit_code', { p_code: trimmed })
+      const resolved = await resolveUnitCode(trimmed, {
+        fallbackMessage: 'No se pudo agregar la unidad',
+        notFoundMessage: 'No se encontró la unidad',
+        mapError: (error) => getSaleErrorMessage(error, 'No se pudo agregar la unidad'),
+      })
 
-      if (error) {
-        throw error
+      if (!resolved.ok) {
+        return { ok: false, message: resolved.message, code: resolved.code }
       }
 
-      const rows = Array.isArray(data) ? data : data ? [data] : []
-
-      if (rows.length === 0) {
-        return { ok: false, message: 'No se encontró la unidad' }
-      }
-
-      return addUnit(normalizeUnit(rows[0]))
-    } catch (error) {
-      return {
-        ok: false,
-        message: getSaleErrorMessage(error, 'No se pudo agregar la unidad'),
-        code: error?.code,
-      }
+      return addUnit(normalizeUnit(resolved.unit))
     } finally {
       isResolving.value = false
     }
