@@ -1,3 +1,5 @@
+import { resolveErrorMessage } from '@/utils/appErrors'
+
 const INSUFFICIENT_PRIVILEGE = '42501'
 const UNIQUE_VIOLATION = '23505'
 const NO_ROWS_RETURNED = 'PGRST116'
@@ -17,24 +19,17 @@ function translateStatuses(message) {
 }
 
 function resolveError(error, fallback) {
-  if (!error) {
-    return fallback
-  }
-
-  switch (error.code) {
-    case INSUFFICIENT_PRIVILEGE:
-      return 'No tienes permisos para realizar esta acción'
-    case UNIQUE_VIOLATION:
-      return 'Ya existe un registro con esos datos'
-    case NO_ROWS_RETURNED:
-      return 'No se pudo completar la acción. Actualiza la lista e inténtalo de nuevo'
-  }
-
-  if (typeof error.message === 'string' && error.message.trim().length > 0) {
-    return translateStatuses(error.message)
-  }
-
-  return fallback
+  return translateStatuses(
+    resolveErrorMessage(error, {
+      codeMessages: {
+        [INSUFFICIENT_PRIVILEGE]: 'No tienes permisos para realizar esta acción',
+        [UNIQUE_VIOLATION]: 'Ya existe un registro con esos datos',
+        [NO_ROWS_RETURNED]:
+          'No se pudo completar la acción. Actualiza la lista e inténtalo de nuevo',
+      },
+      fallback,
+    }),
+  )
 }
 
 export function getRegisterEntryErrorMessage(

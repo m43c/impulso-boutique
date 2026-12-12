@@ -223,7 +223,7 @@ const submitLabel = computed(() => {
 <template>
   <form class="flex min-h-0 flex-1 flex-col" @submit="onSubmit">
     <!-- Error message -->
-    <Alert v-if="errorMessage" variant="destructive" class="mt-2 mb-3 lg:mt-0">
+    <Alert v-if="errorMessage" variant="destructive" class="mt-2 mb-3 lg:mt-0 px-3 py-2">
       <AlertDescription class="lg:text-xs">{{ errorMessage }}</AlertDescription>
     </Alert>
     <!-- Fields -->
